@@ -72,3 +72,11 @@
    - ✅ **비동기 경로** (예외 경로 전용): `--wait` 없이 프롬프트를 먼저 보낸 뒤 `herdr agent wait <TARGET> --until idle --timeout <MS>`로 대기하고, 반환 즉시 `herdr agent read <TARGET> --lines <N>`으로 산출물을 읽는다.
 4. **무방치 원칙 (Orchestrator)**: 각 에이전트가 작업 완료 후 idle로 방치되지 않도록 완료 즉시 다음 단계를 연결합니다.
 5. **테스트 티어링 (Fast Loop 원칙)**: 테스트는 3계층으로 실행한다. **T1 Fast-Loop**(변경 파일 대응 테스트, 편집 루프마다, 5초 이내)와 **T2 Scoped Regression**(`scripts/testmap.sh` 매핑 스위트, 태스크 완료 시 1회, 10초 이내 목표)은 worker가 실행한다. **T3 Full Regression**은 push 직전 또는 CI에서만 1회, 비동기 실행 — worker의 임의 T3 실행 금지. 티어 선택은 Orchestrator가 태스크 지시에 명시하고 worker는 지시된 티어만 실행(지시 없으면 T1만 후 재지시 요청). blast radius 판정(core/surface)은 `docs/specs/test-tiering-spec.md`의 파일 경로 기반 규칙으로 한다. reviewer는 T3 노드에서만 full regression 실행, 그 외 규정 밖 단위 테스트 재실행 금지. T2 실패 시 수정 후 재실행 1회까지 허용하며, 재실패하면 T3로 승격한다. 결과 고지: `[T2 scoped] <command> → N passed in T s` — 기존 [full-regression] 고지 형식은 폐지하고 이 형식으로 전환한다.
+
+### 1.2 📋 계약 기반 가드레일 (Contract Guardrails — 파이프라인 3계약)
+
+> 정본: `docs/specs/contract-guardrail-spec.md`. 아래 3계약은 모든 태스크 지시·명세·검증에 적용된다.
+
+1. **계약 A — 인수 체크리스트 (Acceptance Checklist)**: `ht-planner`는 모든 명세에 기계 검증 가능한 통과 기준 체크리스트를 필수로 포함한다. 외부 스키마·API·수치 단정은 검증 항목으로 전환한다(검증 없는 단정 금지). `ht-worker`는 체크리스트를 TDD Red 소재로 소비하고, `ht-reviewer`는 합격 기준 1순위로 대조한다.
+2. **계약 B — worker Fail-Stop**: `ht-worker`는 동일 원인으로 2회 실패하면 재시도 예산이 소진된 것으로 보고 즉시 중단하고, 원인·시도 로그·재개 조건을 `[FAIL-STOP]` 보고로 오케스트레이터에 전달한다. 설정 deny·명시적 Reject는 1회째 즉시 중단하고, 승인 대기 ask 팝업은 정상 승인 흐름으로 보아 htw 또는 사용자 승인을 기다리되 동일 팝업 2회 연속 미해소 또는 대기 시간 초과 시 보고 후 중단한다.
+3. **계약 C — reviewer 계약 기준 한정 검증 및 라운드 캡**: `ht-reviewer`는 명세 인수 체크리스트 대조를 우선한다. 정밀도·문서 표기류 신규 지적은 1회 병합 후 마지막 라운드로 캡한다. 사실 오류·회귀 발견은 캡 예외로 몇 라운드든 반송하며, 실행 검증 의무(§2-1)·즉시 반송 의무는 축소되지 않는다.
