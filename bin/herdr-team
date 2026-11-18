@@ -1452,7 +1452,7 @@ need_cmd() {
 # shortcut: "provider/model#variant" 미지원, 필요해지면 split("#") 확장
 role_model() {
   case "$1" in
-    planner) printf 'opencode-go/glm-5.3-flash' ;;
+    planner) printf 'opencode-go/deepseek-v4-pro' ;;
     *) printf '' ;;
   esac
 }

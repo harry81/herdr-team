@@ -135,7 +135,7 @@ D7="$(mktemp -d)"; run_case ok "$D7"
 assert_exit "$RC" 0 "model_payload: exit 0"
 LOG7="$(cat "$D7/opencode.log" 2>/dev/null)"
 assert_contains "$(printf '%s' "$LOG7" | grep -F 't-planner')" \
-  '"model":{"providerID":"opencode-go","id":"glm-5.3-flash"}' "model_payload: planner model 지정"
+  '"model":{"providerID":"opencode-go","id":"deepseek-v4-pro"}' "model_payload: planner model 지정"
 rm -rf "$D7" "$CWD_CASE"
 
 echo "== h) 실모드 비플래너 payload: model 키 생략 =="
@@ -149,8 +149,8 @@ rm -rf "$D8" "$CWD_CASE"
 echo "== i) dry-run 계획: planner 모델 표시, 비플래너 미표시 =="
 D9="$(mktemp -d)"; run_case fail "$D9" --dry-run
 OUT9="$(cat "$D9/out")"
-assert_contains "$(printf '%s' "$OUT9" | grep -F 'SID_PLANNER')" "glm-5.3-flash" "model_dryrun: planner 모델 표시"
-assert_not_contains "$(printf '%s' "$OUT9" | grep -F 'SID_WORKER')" "glm-5.3-flash" "model_dryrun: worker 모델 미표시"
+assert_contains "$(printf '%s' "$OUT9" | grep -F 'SID_PLANNER')" "deepseek-v4-pro" "model_dryrun: planner 모델 표시"
+assert_not_contains "$(printf '%s' "$OUT9" | grep -F 'SID_WORKER')" "deepseek-v4-pro" "model_dryrun: worker 모델 미표시"
 rm -rf "$D9" "$CWD_CASE"
 
 echo "== j) api 지원 판별은 실행 rc 기반: help 포맷에 'opencode api' 리터럴 없어도 지원 =="

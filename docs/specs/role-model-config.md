@@ -1,9 +1,10 @@
-# 역할별 모델 구성 — planner = `opencode-go/glm-5.3-flash`, 나머지 역할 무지정
+# 역할별 모델 구성 — planner = `opencode-go/deepseek-v4-pro`, 나머지 역할 무지정
 
 - **상태**: 제안(Draft) — 구현 전
+- **변경 이력**: 2026-11-18 planner 기본 모델 `opencode-go/glm-5.3-flash` → `opencode-go/deepseek-v4-pro` 교체. 현행 구성·수용기준만 갱신하고, 실측 증거 행(E1·E4·E5·E7·E8·E11)은 당시 기록 그대로 보존한다.
 - **대상 버전**: opencode `v2.0.32` (`/api` HttpApi v2 표면), herdr CLI, herdr-team `bin/herdr-team` (bash)
 - **범위**: `herdr-team` 이 `kind=opencode` 로 역할 pane 을 기동할 때 **역할별 모델을 결정적으로 지정**한다.
-  planner 역할만 `opencode-go/glm-5.3-flash`, 나머지 역할은 모델을 **지정하지 않아** 프로젝트 기본 모델을 그대로 쓴다.
+  planner 역할만 `opencode-go/deepseek-v4-pro`, 나머지 역할은 모델을 **지정하지 않아** 프로젝트 기본 모델을 그대로 쓴다.
 - **비범위**: agent md frontmatter 개편, 프리셋/역할 목록 변경, 권한·워처 정책, 세션 누적 정책, opencode 자체 패치, `kind != opencode` 경로.
 
 ---
@@ -12,7 +13,7 @@
 
 | # | 요구사항 | 수용 기준 (DoD) |
 |---|---|---|
-| R1 | planner 역할 pane 이 `opencode-go/glm-5.3-flash` 로 동작 | herdr-team 이 만든 planner 세션의 `model` 이 `{providerID:"opencode-go", id:"glm-5.3-flash"}` 이고, **실제 턴 응답의 모델도 동일** |
+| R1 | planner 역할 pane 이 `opencode-go/deepseek-v4-pro` 로 동작 | herdr-team 이 만든 planner 세션의 `model` 이 `{providerID:"opencode-go", id:"deepseek-v4-pro"}` 이고, **실제 턴 응답의 모델도 동일** |
 | R2 | 나머지 역할은 모델 무지정 | 세션 생성 payload 에 `model` 키가 **없음**. 유효 모델은 프로젝트 기본값 |
 | R3 | 결정적·무키 주입 | 세션 생성 payload 로만 지정. `send-keys`/`shift+tab` 미사용. `-- --agent` 미사용 불변식 유지 |
 | R4 | 기존 계약 보존 | `--dry-run` 계획 출력, `--no-start`, kind 게이팅, `tests/*` 기존 어서션 전부 유지 |
@@ -86,7 +87,7 @@ herdr-team ht --preset dev (kind=opencode, layout=2col)
          │   sid = opencode api post /api/session -d "$payload" | jq -r .data.id
          └─ herdr agent start <prefix>-<role> --kind opencode --pane <P> -- --session "$sid"
 
-  결과: planner 세션 model = opencode-go/glm-5.3-flash
+  결과: planner 세션 model = opencode-go/deepseek-v4-pro
         worker/reviewer/orchestrator 세션 model = (키 없음) → 프로젝트 기본 모델
         권한/역할 강제는 기존 agent md 그대로 (변경 없음)
 ```
@@ -110,7 +111,7 @@ herdr-team ht --preset dev (kind=opencode, layout=2col)
 # shortcut: "#variant" 접미사 미지원, 필요해지면 split("#") 확장
 role_model() {
   case "$1" in
-    planner) printf 'opencode-go/glm-5.3-flash' ;;
+    planner) printf 'opencode-go/deepseek-v4-pro' ;;
     *) printf '' ;;
   esac
 }
@@ -139,7 +140,7 @@ opencode_session_for() {
 **생성되는 payload (실모드, planner)** — 키 순서는 jq 삽입 순서:
 
 ```json
-{"agent":"ht-planner","title":"ht-planner","location":{"directory":"<CWD>"},"model":{"providerID":"opencode-go","id":"glm-5.3-flash"}}
+{"agent":"ht-planner","title":"ht-planner","location":{"directory":"<CWD>"},"model":{"providerID":"opencode-go","id":"deepseek-v4-pro"}}
 ```
 
 **worker/reviewer/orchestrator** — `"model"` 키 자체가 없다:
@@ -151,7 +152,7 @@ opencode_session_for() {
 **dry-run 계획 라인 (planner)** — 모델 값이 계획 문자열에 그대로 보인다:
 
 ```text
-+ SID_PLANNER=$(opencode api post /api/session -d "$(jq -nc --arg a ht-planner --arg d <CWD> '{agent:$a,title:$a,model:{providerID:"opencode-go",id:"glm-5.3-flash"},location:{directory:$d}}')" | jq -r .data.id)
++ SID_PLANNER=$(opencode api post /api/session -d "$(jq -nc --arg a ht-planner --arg d <CWD> '{agent:$a,title:$a,model:{providerID:"opencode-go",id:"deepseek-v4-pro"},location:{directory:$d}}')" | jq -r .data.id)
 ```
 
 > `role_model` 은 `opencode_session_for` 바로 위에 두고, **다른 어떤 파일에도** 모델 문자열을 복제하지 않는다(단일 정본). `kind != opencode` 분기에는 손대지 않는다(세션 경로 자체가 없음).
@@ -180,7 +181,7 @@ herdr agent get ht-planner                       # → result.agent.agent_sessio
 opencode api get /api/session/<SID>              # → data.model 확인 (before: opencode-go/deepseek-v4.1-flash)
 
 # (A) 권장 1차: 사후 스위치 (E11 로 검증됨, 컨텍스트 보존)
-opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","providerID":"opencode-go"}}'
+opencode api post /api/session/<SID>/model -d '{"model":{"id":"deepseek-v4-pro","providerID":"opencode-go"}}'
 #   → 다음 턴 응답의 모델로 검증:
 #   opencode api get /api/session/<SID>/message   # 최신 assistant 메시지의 .model
 #   ※ 실행 중 TUI footer 즉시 갱신 여부는 미검증 (OQ-1). 턴 모델이 안 바뀌면 (B) 로.
@@ -188,7 +189,7 @@ opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","p
 # (B) 결정적: 새 세션 + pane 재바인딩 (planner 컨텍스트는 초기화됨)
 #   planner pane 에서 TUI 종료(빈 shell 로 복귀) 후:
 #   NEW=$(opencode api post /api/session -d "$(jq -nc --arg d "$PWD" \
-#     '{agent:"ht-planner",title:"ht-planner",location:{directory:$d},model:{providerID:"opencode-go",id:"glm-5.3-flash"}}')" | jq -r .data.id)
+#     '{agent:"ht-planner",title:"ht-planner",location:{directory:$d},model:{providerID:"opencode-go",id:"deepseek-v4-pro"}}')" | jq -r .data.id)
 #   herdr agent start ht-planner --kind opencode --pane <planner pane id> -- --session "$NEW"
 
 # (C) 최후: 팀 전체 재기동 (herdr-team ht --preset dev) — 새 pane/새 세션 생성
@@ -202,8 +203,8 @@ opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","p
 | 시점 | 명령 | 기대 |
 |---|---|---|
 | before | `opencode api get /api/session/<planner SID>` | `.data.model = {id:"deepseek-v4.1-flash",providerID:"opencode-go"}` (E12) |
-| after | 동일 | `.data.model = {id:"glm-5.3-flash",providerID:"opencode-go"}` |
-| after | `opencode api get /api/session/<planner SID>/message` | 최신 assistant 메시지 `.model` 이 glm-5.3-flash |
+| after | 동일 | `.data.model = {id:"deepseek-v4-pro",providerID:"opencode-go"}` |
+| after | `opencode api get /api/session/<planner SID>/message` | 최신 assistant 메시지 `.model` 이 deepseek-v4-pro |
 | after | 동일 (worker/reviewer/orchestrator SID) | `.data.model` 이 `null` 또는 기본값(변경 없음) |
 
 ---
@@ -244,13 +245,13 @@ opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","p
 ### TB-1 — `bin/herdr-team`: 역할별 모델 테이블 + 세션 payload 확장
 - **파일**: `bin/herdr-team` — `role_model()` 신설(`opencode_session_for` 바로 위, L541 근처), `opencode_session_for()` L541–563 수정
 - **변경 요지**
-  1. `role_model()`: `planner` → `opencode-go/glm-5.3-flash`, 그 외 → `''`. (호출부는 `"${agent#"$PREFIX"-}"` 로 얻은 role)
+  1. `role_model()`: `planner` → `opencode-go/deepseek-v4-pro`, 그 외 → `''`. (호출부는 `"${agent#"$PREFIX"-}"` 로 얻은 role)
   2. 실모드 payload: `... + (if $m=="" then {} else {model:($m|split("/")|{providerID:.[0],id:.[1]})} end)` — 무지정 역할은 **키 생략**.
   3. dry-run 계획 라인: 모델이 있으면 payload 리터럴에 `,model:{providerID:"<p>",id:"<m>"}` 를 넣어 계획만 보고도 식별 가능하게.
   4. 기존 실패 처리(jq 실패/sid 파싱 실패/fail-fast 메시지)·`--no-start`/`--dry-run` 면제·kind 게이팅 **불변**.
 - **완료 기준**
-  - `./bin/herdr-team ht --preset dev --dry-run --no-interactive` 의 planner 세션 라인에 `glm-5.3-flash` 포함, worker/reviewer/orchestrator 세션 라인에는 미포함.
-  - 실모드(셤) payload: planner 에만 `"model":{"providerID":"opencode-go","id":"glm-5.3-flash"}` 존재.
+  - `./bin/herdr-team ht --preset dev --dry-run --no-interactive` 의 planner 세션 라인에 `deepseek-v4-pro` 포함, worker/reviewer/orchestrator 세션 라인에는 미포함.
+  - 실모드(셤) payload: planner 에만 `"model":{"providerID":"opencode-go","id":"deepseek-v4-pro"}` 존재.
   - `--kind codex` / `--no-start` / `--dry-run` 경로에서 신규 동작 없음(세션 생성 호출 0회 유지).
   - `-- --agent` 미사용 유지(E15).
 - **TDD 대상**: `tests/test_agent_session.sh` 케이스 g·h·i (아래 TB-2). 먼저 실패를 보고 green 으로.
@@ -259,12 +260,12 @@ opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","p
 - **파일**: `tests/test_agent_session.sh` (기존 셤/`run_case` 재사용, prefix `t`)
 - **케이스**
   - **g) 실모드 planner payload**: `run_case ok` 의 `opencode.log` 에서 prefix `t-planner` 호출 라인이
-    `"model":{"providerID":"opencode-go","id":"glm-5.3-flash"}` 를 포함.
+    `"model":{"providerID":"opencode-go","id":"deepseek-v4-pro"}` 를 포함.
     (셤이 `$*` 를 기록하므로 `-d` 뒤 **해석된 JSON** 이 그대로 남는다. jq 출력은 공백 없는 compact JSON → 문자열 어서션 가능)
   - **h) 실모드 비플래너 무지정**: 같은 로그에서 `t-worker`/`t-reviewer`/`t-orchestrator` 라인은 `"model"` 을 포함하지 않는다.
     (= `has("model") | not` 동등. jq 프로그램 텍스트가 아니라 **payload** 를 보는 것이 핵심 — 셤 로그에는 jq 프로그램이 안 남는다)
   - **i) dry-run 계획**: `run_case fail --dry-run`(또는 ok) 출력에서
-    `SID_PLANNER` 라인은 `glm-5.3-flash` 포함, `SID_WORKER` 라인은 `glm-5.3-flash` **미포함**.
+    `SID_PLANNER` 라인은 `deepseek-v4-pro` 포함, `SID_WORKER` 라인은 `deepseek-v4-pro` **미포함**.
     기존 e) 의 `SID_PLANNER`/`-- --session` 어서션은 그대로 통과해야 한다.
 - **완료 기준**: a~i 전부 PASS, 케이스 g·h·i 가 TB-1 이전에는 FAIL(Red) 이었음을 커밋 메시지/보고에 남김.
 - **실행**: `bash tests/test_agent_session.sh`
@@ -272,14 +273,14 @@ opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","p
 ### TB-3 — 문서: `README.md` + `README.ko.md` 1–2줄
 - **파일**: `README.ko.md` "팀 모델" 절(≈L302), `README.md` "Team model" 절(≈L313)
 - **변경 요지(예)**
-  - ko: `- 역할별 모델: planner(기획)는 opencode-go/glm-5.3-flash, 나머지 역할은 모델 미지정 → 프로젝트 opencode 기본 모델. (kind=opencode 세션에 적용)`
-  - en: `- Per-role model: planner runs on opencode-go/glm-5.3-flash; other roles leave the model unspecified and inherit the project default. (kind=opencode sessions)`
+  - ko: `- 역할별 모델: planner(기획)는 opencode-go/deepseek-v4-pro, 나머지 역할은 모델 미지정 → 프로젝트 opencode 기본 모델. (kind=opencode 세션에 적용)`
+  - en: `- Per-role model: planner runs on opencode-go/deepseek-v4-pro; other roles leave the model unspecified and inherit the project default. (kind=opencode sessions)`
 - **완료 기준**: 두 문서에 위 문구 존재, 금지 문자열(`--agent`) 유입 없음(`tests/test_preset.sh` §17 계열 어서션 영향 0), 링크/마크다운 파손 없음.
 - **TDD 대상**: 문서 어서션은 신설하지 않는다(과잉). 회귀는 `bash tests/test_preset.sh` 로 확인.
 
 ### TB-4 — (ops, 선택) 라이브 리바인드 + 라이브 게이트
-- §6.2 (A)→(B) 절차로 이 저장소 `ht-planner` pane 을 glm-5.3-flash 로 전환하고 §6.3 표로 검증.
-- 라이브 게이트 항목: ① pane 에서 새로 보낸 턴의 assistant `.model` 이 glm-5.3-flash ② worker/reviewer/orchestrator 는 기본값 유지 ③ TUI footer 표기(OQ-1) ④ `herdr agent prompt ht-planner` 1턴 왕복 정상.
+- §6.2 (A)→(B) 절차로 이 저장소 `ht-planner` pane 을 deepseek-v4-pro 로 전환하고 §6.3 표로 검증.
+- 라이브 게이트 항목: ① pane 에서 새로 보낸 턴의 assistant `.model` 이 deepseek-v4-pro ② worker/reviewer/orchestrator 는 기본값 유지 ③ TUI footer 표기(OQ-1) ④ `herdr agent prompt ht-planner` 1턴 왕복 정상.
 - **승인 필요**: 라이브 세션 상태 변경이므로 PM/orchestrator 승인 하에만. 코드/테스트 변경 없음.
 
 ---
@@ -305,7 +306,7 @@ opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","p
 | ID | 항목 | 상태 | 확인 방법 |
 |---|---|---|---|
 | OQ-1 | `POST /api/session/{sid}/model` 사후 스위치가 **실행 중 TUI** 모델/턴에 반영되는가 | 미검증(세션 레코드 반영은 검증 E11. agent 스위치 유사 사례는 "TUI 미반영"이었음) | §6.2 (A) 실행 후 `GET /api/session/{sid}/message` 로 다음 턴 모델 확인, 실패 시 (B) |
-| OQ-2 | TUI footer 에 `glm-5.3-flash` 가 표시되는가 | 미검증 | 라이브 게이트(TB-4 ③) |
+| OQ-2 | TUI footer 에 `deepseek-v4-pro` 가 표시되는가 | 미검증 | 라이브 게이트(TB-4 ③) |
 | OQ-3 | location 기본 모델의 결정 출처(프로젝트 상태 vs 전역) | 미확정(`~/.local/state/opencode/model.json` 는 최근 목록만 보유) | 기본 모델이 다른 신규 프로젝트에서 `herdr agent` 턴 모델 관측 |
 | OQ-4 | 비플래너 역할의 기본 모델을 저장소 문서에 같이 못박을지 | 미정(§9-4 이유로 비권장) | PM 결정 |
 | OQ-5 | 연구자/ops 등 on-demand 역할에 모델을 정할지 | 범위 외(요구는 planner 한정) | PM 결정 시 `role_model` 에 케이스 추가 |
@@ -341,6 +342,8 @@ opencode api post /api/session/<SID>/model -d '{"model":{"id":"glm-5.3-flash","p
 ---
 
 ## 13. 부록 — 재현·검증 명령 모음
+
+> 각주: 아래 `glm-5.3-flash` 는 2026-11 이전 실측 기록이므로 과거 재현값 보존을 위해 갱신하지 않는다.
 
 ```sh
 # 모델 실재 확인 (opencode-go)
