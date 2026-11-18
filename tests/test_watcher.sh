@@ -40,12 +40,27 @@ case "${1:-}" in
       list) cat "$FIX/agents.json" ;;
       read)
         n=0; [ -f "$FIX/read_count" ] && n=$(cat "$FIX/read_count"); n=$((n+1)); echo "$n" > "$FIX/read_count"
-        case "$(cat "$FIX/screen_mode" 2>/dev/null || echo none)" in
+        m=$(cat "$FIX/screen_mode" 2>/dev/null || echo none)
+        case "$m" in
           popup_bottom)      echo "Permission required"; echo "Allow once  Allow always  Reject"; echo "enter confirm" ;;
           transcript)        echo "Permission required"; echo "Allow once  Allow always  Reject"; echo "enter confirm"; echo "이후 대화 기록 계속"; echo "normal" ;;
           popup_with_hint)   echo "Permission required"; echo "Allow once  Allow always  Reject"; echo "enter confirm"; echo "esc cancel · ? help" ;;
           transcript_bottom) echo "Permission required"; echo "Allow once  Allow always  Reject"; echo "enter confirm"; echo "이후 대화 기록 계속"; echo "Permission required"; echo "Allow once  Allow always  Reject"; echo "enter confirm" ;;
           once)  if [ -f "$FIX/send.log" ]; then echo "normal"; else echo "Permission required"; echo "Allow once  Allow always  Reject"; echo "enter confirm"; fi ;;
+          real_capture) cat "$FIX/real_capture.txt" ;;
+          # dist<N>/stale_<N>: 마커 1줄 + (N-1)줄 대화 블록 + 푸터 = 필터 후 거리 N
+          dist*|stale_*)
+            d="${m#dist}"; d="${d#stale_}"
+            echo "Permission required"
+            i=0; while [ "$i" -lt $((d-1)) ]; do echo "  대화 기록 $i"; i=$((i+1)); done
+            echo "  Allow once   Always allow   Reject        ctrl+f fullscreen  ⇆ select  enter confirm" ;;
+          # 팝업(read1~4) → 소멸(read5~6) → 재등장(read7~) 사이클
+          popup_cycle)
+            if [ "$n" -le 4 ] || [ "$n" -ge 7 ]; then
+              echo "Permission required"; echo "Allow once  Allow always  Reject"; echo "enter confirm"
+            else
+              echo "normal"
+            fi ;;
           *)     echo "normal" ;;
         esac ;;
     esac ;;
@@ -55,6 +70,40 @@ esac
 STUBEOF
 chmod +x "$FIX/bin/herdr"
 
+# 실캡처: herdr agent read gfs-reviewer --source visible (2026-11-18) 원문 그대로.
+# 필터(빈 줄 제거) 후 24줄, 헤더↔푸터 거리 12줄 (헤더 10, 푸터 22).
+cat > "$FIX/real_capture.txt" <<'CAPTUREEOF'
+  ┃  -rw-rw-r-- 1 hm hm 91357 Nov 18 10:34 /tmp/opencode/e2e-shots/24-cards-desktop.png
+  ┃
+
+     → Explored: 1 read
+
+     + Thought · 4.0s
+
+  ┃
+  ┃  ⠋ cd /tmp/opencode && BU_CDP_URL=http://127.0.0.1:9333 browser-use <<'PY' 2>&1 | tail -12
+  ┃    import time…
+  ┃
+
+     Press ctrl+b to move running work to the background
+
+  ┃
+  ┃  △ Permission required
+  ┃
+  ┃  $ cd /tmp/opencode && BU_CDP_URL=http://127.0.0.1:9333 browser-use <<'PY' 2>&1 | tail -12
+  ┃  import time
+  ┃  cdp("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=2, mobile=True)
+  ┃  time.sleep(0.8)
+  ┃  js("location.reload()")
+  ┃  time.sleep(3.5)
+  ┃  print("VIEWPORT=", js("window.innerWidth+'x'+window.innerHeight"))
+  ┃  print("OVERFLOW=", js("document.documentElement.scrollWidth+'/'+window.innerWidth"))
+  ┃
+  ┃
+  ┃   Allow once   Always allow   Reject                                            ctrl+f fullscreen  ⇆ select  enter confirm
+  ┃
+CAPTUREEOF
+
 set_status()  { printf '{"result":{"agents":[{"name":"t-worker","agent_status":"%s","pane_id":"wT:p1","terminal_title":"","cwd":".","interactive_ready":true}]}}\n' "$1" > "$FIX/agents.json"; }
 set_status blocked
 
@@ -63,6 +112,10 @@ set_screen()  { printf '%s\n' "$1" > "$FIX/screen_mode"; }
 run_watch_case() { # $1=max_iterations, rest=extra opts
   local iters="$1"; shift
   PATH="$FIX/bin:$PATH" HERDR_FIX="$FIX" "$WATCH" --prefix t- --interval 0 --max-iterations "$iters" "$@" >/dev/null 2>&1
+}
+run_watch_case_out() { # stdout+stderr 캡처용 (로그 단정)
+  local iters="$1"; shift
+  PATH="$FIX/bin:$PATH" HERDR_FIX="$FIX" "$WATCH" --prefix t- --interval 0 --max-iterations "$iters" "$@" 2>&1
 }
 send_lines() { if [ -f "$FIX/send.log" ]; then grep -c . "$FIX/send.log"; else echo 0; fi; }
 
@@ -147,6 +200,51 @@ WATCH_HELP="$("$WATCH" --help 2>&1 || true)"
 assert_contains "$WATCH_HELP" "shift+tab" "watcher_l_help_shift+tab"
 assert_contains "$WATCH_HELP" "agent.cycle" "watcher_l_help_agent.cycle"
 assert_contains "$WATCH_HELP" "agent.list" "watcher_l_help_agent.list"
+
+echo "== m) 실캡처(gfs-reviewer visible 원문) → 필터 24줄·거리 12, 승인 1회 =="
+REAL_FILTERED="$(grep -v '^[[:space:]]*$' "$FIX/real_capture.txt")"
+assert_equal "$(printf '%s\n' "$REAL_FILTERED" | grep -c .)" "24" "watcher_m_실캡처_필터24줄"
+REAL_H="$(printf '%s\n' "$REAL_FILTERED" | grep -n 'Permission required' | head -1 | cut -d: -f1)"
+REAL_F="$(printf '%s\n' "$REAL_FILTERED" | grep -n 'enter confirm' | head -1 | cut -d: -f1)"
+assert_equal "$((REAL_F - REAL_H))" "12" "watcher_m_실캡처_거리12"
+reset_fix; set_status blocked; set_screen real_capture
+run_watch_case 5
+assert_equal "$(send_lines)" "1" "watcher_m_실캡처_팝업승인1회"
+
+echo "== q) 거리 경계 파라메트릭: 15→1, 16→1, 17→0 =="
+for d in 15 16 17; do
+  reset_fix; set_status blocked; set_screen "dist$d"
+  run_watch_case 2 --retry-after 0
+  want=1; [ "$d" -eq 17 ] && want=0
+  assert_equal "$(send_lines)" "$want" "watcher_q_거리${d}_전송${want}건"
+done
+
+echo "== r) 확장 오탐 밴드: 푸터 위 6~16줄 stale 마커(현 동작 그대로 단정) =="
+for d in 6 7 8 9 10 11 12 13 14 15 16; do
+  reset_fix; set_status blocked; set_screen "stale_$d"
+  run_watch_case 2 --retry-after 0
+  assert_equal "$(send_lines)" "1" "watcher_r_밴드_거리${d}_오탐1건수용"
+done
+reset_fix; set_status blocked; set_screen "stale_17"
+run_watch_case 2 --retry-after 0
+assert_equal "$(send_lines)" "0" "watcher_r_밴드밖_거리17_전송0"
+
+echo "== o) popup 유지 + 기본 fallback 비활성 → 8회 반복에도 전송 1회 (attempts 정지) =="
+reset_fix; set_status blocked; set_screen popup_bottom
+run_watch_case 8 --retry-after 0
+assert_equal "$(send_lines)" "1" "watcher_o_기본fallback_8회_전송1회"
+
+echo "== p) attempts 소진 + 팝업 유지 → WATCH-STUCK 경고 1회 =="
+reset_fix; set_status blocked; set_screen popup_bottom
+OUT_P="$(run_watch_case_out 8 --retry-after 0)"
+assert_contains "$OUT_P" "[WATCH-STUCK]" "watcher_p_stuck_경고출력"
+assert_equal "$(printf '%s' "$OUT_P" | grep -c 'WATCH-STUCK')" "1" "watcher_p_stuck_1회성"
+
+echo "== p2) 팝업 소멸 후 재등장 → 재전송 + WATCH-STUCK 재경고 =="
+reset_fix; set_status blocked; set_screen popup_cycle
+OUT_P2="$(run_watch_case_out 7 --retry-after 0)"
+assert_equal "$(send_lines)" "2" "watcher_p2_재등장_전송2회"
+assert_equal "$(printf '%s' "$OUT_P2" | grep -c 'WATCH-STUCK')" "2" "watcher_p2_재등장_재경고"
 
 echo "-----------------------------"
 printf 'RESULT: PASS=%d FAIL=%d\n' "$PASS" "$FAIL"

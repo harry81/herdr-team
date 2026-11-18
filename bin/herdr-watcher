@@ -103,6 +103,10 @@ def get_agents(prefix=None, cwd_filter=None):
         return {}
 
 
+# 관측 최대 헤더↔푸터 거리 12줄(실캡처 gfs-reviewer visible, 2026-11-18) + 여유 4줄.
+WINDOW_LINES = 16
+
+
 def detect_permission_popup(name):
     """화면 최하단 오버레이 팝업 시그니처로 진짜 권한 팝업을 판별한다.
 
@@ -110,7 +114,8 @@ def detect_permission_popup(name):
       1줄 뒤에 온다(완화: 마지막 줄 고정 아님).
     - 푸터 뒤에 2줄 이상 이어지면 팝업이 위로 밀려난 트랜스크립트이므로 오탐 처리한다.
     - 헤더/선택지("Permission required"/Allow once/always/Reject)는 푸터 바로 위
-      최근 6줄 안에 있어야 한다(과거 대화의 동일 문자열과 구분).
+      최근 WINDOW_LINES(16)줄 안에 있어야 한다(과거 대화의 동일 문자열과 구분).
+      멀티라인 명령 블록이 헤더와 푸터 사이에 끼는 실제 화면을 덮기 위한 값이다.
     herdr 상태 신호(blocked)에 의존하지 않는다.
     """
     try:
@@ -132,7 +137,7 @@ def detect_permission_popup(name):
             break
     if footer is None:
         return False
-    window = lines[max(0, footer - 5):footer]
+    window = lines[max(0, footer - WINDOW_LINES):footer]
     return any(m in ln for ln in window for m in ("Permission required", "Allow once", "Allow always", "Reject"))
 
 
@@ -178,6 +183,8 @@ def handle_permission(name, pane_id, sent_state, *, status, auto_allow,
     st = sent_state.get(name)
 
     if not popup:
+        if st is not None:
+            st.pop("stuck_warned", None)            # 팝업 소멸 = episode 종료 → 다음 등장 시 재경고
         # 화면을 못 읽는 엔진 전용 레거시 옵트인 (팝업 미확인 + blocked 만으로 승인)
         if blocked and allow_on_blocked:
             if st is None:
@@ -203,12 +210,17 @@ def handle_permission(name, pane_id, sent_state, *, status, auto_allow,
     elif fallback_keys and st["attempts"] < max_attempts:
         keys = list(fallback_keys)                  # 1차 실패 시에만 fallback(기본 비활성)
     else:
+        if not st.get("stuck_warned"):
+            print(f"[{time.strftime('%H:%M:%S')}] [WATCH-STUCK] {name} 팝업 유지, attempts 소진 "
+                  f"({st['attempts']}/{max_attempts})")
+            st["stuck_warned"] = True
         return False
 
     if not detect_permission_popup(name):           # 3) 전송 직전 재확인(race 제거)
         # NOTE: attempts=0 리셋은 팝업 유지 중 진행하던 fallback 1회를 다음 루프에서
         # 1차(approve)로 1루프 되돌리는 quirk 가 있다. 기능 보존을 위해 동작은 유지한다.
         st["attempts"] = 0
+        st.pop("stuck_warned", None)
         return False
 
     unblock_agent(pane_id, name, keys)
@@ -217,6 +229,7 @@ def handle_permission(name, pane_id, sent_state, *, status, auto_allow,
 
     if not detect_permission_popup(name):           # 5) 사후 확인
         st["attempts"] = 0
+        st.pop("stuck_warned", None)
     return True
 
 
