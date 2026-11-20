@@ -833,11 +833,14 @@ assert_contains "$DEV_OUT" 'opencode api post /api/session' "session: dev 세션
 assert_contains "$BIZ_OUT" 'opencode api post /api/session' "session: biz 세션 생성 계획"
 assert_contains "$CREATOR_OUT" 'opencode api post /api/session' "session: creator 세션 생성 계획"
 SID_DEV_N="$(printf '%s\n' "$DEV_OUT" | grep -c 'SID_[A-Z]*=\$(opencode api post /api/session')"
-assert_equal "$SID_DEV_N" "4" "session: dev 역할 수(4)만큼 세션 생성"
+assert_equal "$SID_DEV_N" "3" "session: opencode 역할 수(3)만큼 세션 생성 (planner=agy)"
 # (b) 세션 바인딩은 역할별로 동일 pane 변수와 짝을 이룬다 (2col 매핑 정합)
-for r in ORCHESTRATOR PLANNER WORKER REVIEWER; do
+for r in ORCHESTRATOR WORKER REVIEWER; do
   assert_contains "$DEV_OUT" "--pane \"\$P_$r\" -- --session \"\$SID_$r\"" "session: 2col 역할↔pane↔session 정합 ($r)"
 done
+# (b2) planner 기본값은 agy 기동(세션 없음) — 명세 planner-model-config-spec §2.3
+assert_contains "$DEV_OUT" "t-planner --kind agy" "session: planner 기본 kind=agy"
+assert_not_contains "$DEV_OUT" "SID_PLANNER" "session: planner 세션 없음"
 # (c) location 명시 (E19: 미지정 시 \$HOME 귀속 회귀 방지)
 assert_contains "$DEV_OUT" 'location:{directory:' "session: location 명시 (E19 회귀 방지)"
 # (d) -- --agent 는 여전히 미출력 (E20 불변식)

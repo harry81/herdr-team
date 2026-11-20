@@ -162,19 +162,20 @@ herdr-team/
    - 우측 열: [Role 2 (상단)] / [Role 3 (중단)] / [Role 4 (하단)]
    (기존 단일 우측 스택을 원할 경우 `--layout right-stack` 사용).
 5. **균등화** — 각 down 분할 시 `--ratio 1/(N-k+1)` (및 PM/TM 0.5)을 전달하므로 별도 resize 없이 정확히 균등해집니다.
-6. **레이블 + 시작** — ① PM / ② Task Manager / ③④⑤ 역할 로 변경 후, kind가 `opencode`이면
-   역할별 primary agent로 세션을 미리 생성(`opencode api post /api/session`, `location.directory` 명시)해
+6. **레이블 + 시작** — ① PM / ② Task Manager / ③④⑤ 역할 로 변경 후, 역할 스펙이 `opencode`이면
+   해당 역할의 primary agent로 세션을 미리 생성(`opencode api post /api/session`, `location.directory` 명시)해
    pane에 바인딩합니다: `herdr agent start <prefix>-<role> --kind opencode --pane <pane> -- --session <sid>`.
    키 주입 없음, 프로젝트 설정 파일 무수정. 세션 생성에 실패하면 기본 Build agent로 조용히 폴백하지 않고
    즉시 중단합니다(이미 실행 중인 agent는 생략).
 
-   `--dry-run`은 역할별 세션 계획 라인을 출력합니다:
+   `--dry-run`은 역할별 계획 라인을 출력합니다 (planner 기본값은 `--kind agy`):
    ```text
-   + SID_PLANNER=$(opencode api post /api/session -d "$(jq -nc --arg a <prefix>-planner --arg d <cwd> '{agent:$a,title:$a,location:{directory:$d}}')" | jq -r .data.id)
-   + herdr agent list | grep -q <prefix>-planner || herdr agent start <prefix>-planner --kind opencode --pane "$P_PLANNER" -- --session "$SID_PLANNER"
+   + SID_WORKER=$(opencode api post /api/session -d "$(jq -nc --arg a <prefix>-worker --arg d <cwd> '{agent:$a,title:$a,location:{directory:$d}}')" | jq -r .data.id)
+   + herdr agent list | grep -q <prefix>-worker || herdr agent start <prefix>-worker --kind opencode --pane "$P_WORKER" -- --session "$SID_WORKER"
    ```
 
-   opencode가 아닌 kind는 기존 `herdr agent start <prefix>-<role> --kind <kind> --pane <pane>` 형식을 유지합니다.
+   opencode가 아닌 kind는 기존 `herdr agent start <prefix>-<role> --kind <kind> --pane <pane>` 형식을 유지하며,
+   역할 스펙에 모델이 있으면 `-- --model <id>` 로 전달합니다.
 
 `install.sh`는 아래 심볼릭 링크를 만들고,
 `~/.bashrc`·`~/.zshrc`에 `~/bin` PATH 등록을 수행합니다 (marker 주석, 멱등):
@@ -365,7 +366,10 @@ User → PM(agy) → task manager → planner → worker → reviewer ─[APPROV
 - task manager가 순차 파이프라인을 중계(코드 수정 금지). PM은 사용자 소통·상위 목표 수립만.
 - 수정 권한은 worker만. reviewer는 정적 리뷰 + 빌드/단위/통합·E2E·회귀 직접 실행 후 판정만.
 - on-demand: researcher(조사), ops(배포·인프라) — PM이 필요 시 기동.
-- 역할별 모델: planner(기획)는 `opencode-go/deepseek-v4-pro`, 나머지 역할은 모델 미지정 → 프로젝트 opencode 기본 모델. (kind=opencode 세션에 적용)
+- 역할별 실행 스펙: planner(기획)는 기본 `agy` 로 기동하고, 나머지 역할은 전역 `--kind` 상속 + 모델 무지정.
+  `--role-model <role>=<spec>` / `--planner-model <spec>` (spec: `agy`, `agy:model`, `provider/model`, `inherit`)
+  또는 프로젝트 로컬 `<cwd>/.herdr-team/roles.conf` (`planner = agy:gemini-4-neon-high`) 로 덮어씁니다.
+  우선순위 CLI > roles.conf > 내장 기본값, 잘못된 spec 은 exit 2.
 - 상세 규율은 템플릿 `AGENTS.md` + 역할 문서를 참조.
 
 ### 테스트

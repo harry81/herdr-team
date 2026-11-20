@@ -72,6 +72,10 @@ chmod +x "$STUB/opencode"
 run_case() {
   local mode="$1" dir="$2"; shift 2
   CWD_CASE="$(mktemp -d)"
+  if [[ -n "${ROLES_CONF:-}" ]]; then
+    mkdir -p "$CWD_CASE/.herdr-team"
+    printf '%s\n' "$ROLES_CONF" > "$CWD_CASE/.herdr-team/roles.conf"
+  fi
   HERDR_START_LOG="$dir/herdr.log" OPENCODE_CALL_LOG="$dir/opencode.log" OPENCODE_MODE="$mode" \
     OPENCODE_ENV_LOG="$dir/env.log" \
     HERDR_START_RC="${HERDR_START_RC:-0}" \
@@ -119,7 +123,8 @@ echo "== e) --dry-run 면제: 실행 없이 계획만, exit 0 =="
 D5="$(mktemp -d)"; run_case fail "$D5" --dry-run
 assert_exit "$RC" 0 "session_dryrun: exit 0"
 if [[ ! -f "$D5/opencode.log" ]]; then ok "session_dryrun: opencode 미호출"; else bad "session_dryrun: opencode 미호출"; fi
-assert_contains "$(cat "$D5/out")" "SID_PLANNER" "session_dryrun: SID 계획 출력"
+assert_contains "$(cat "$D5/out")" "SID_ORCHESTRATOR" "session_dryrun: SID 계획 출력"
+assert_not_contains "$(cat "$D5/out")" "SID_PLANNER" "session_dryrun: planner(agy) 세션 계획 없음"
 assert_contains "$(cat "$D5/out")" "-- --session" "session_dryrun: 세션 바인딩 계획"
 rm -rf "$D5" "$CWD_CASE"
 
@@ -130,12 +135,12 @@ if [[ ! -f "$D6/opencode.log" ]]; then ok "session_kind_gate: opencode 미호출
 assert_not_contains "$(cat "$D6/out")" "api post /api/session" "session_kind_gate: 세션 계획 미출력"
 rm -rf "$D6" "$CWD_CASE"
 
-echo "== g) 실모드 planner payload: model 지정 =="
+echo "== g) 실모드 planner: kind=agy 기동(opencode 세션 없음) =="
 D7="$(mktemp -d)"; run_case ok "$D7"
-assert_exit "$RC" 0 "model_payload: exit 0"
-LOG7="$(cat "$D7/opencode.log" 2>/dev/null)"
-assert_contains "$(printf '%s' "$LOG7" | grep -F 't-planner')" \
-  '"model":{"providerID":"opencode-go","id":"deepseek-v4-pro"}' "model_payload: planner model 지정"
+assert_exit "$RC" 0 "planner_agy: exit 0"
+LOG7H="$(cat "$D7/herdr.log" 2>/dev/null)"
+assert_contains "$(printf '%s' "$LOG7H" | grep -F 't-planner')" "--kind agy" "planner_agy: --kind agy 기동"
+assert_not_contains "$(cat "$D7/opencode.log" 2>/dev/null)" "t-planner" "planner_agy: opencode 세션 미생성"
 rm -rf "$D7" "$CWD_CASE"
 
 echo "== h) 실모드 비플래너 payload: model 키 생략 =="
@@ -146,11 +151,12 @@ for _r in worker reviewer orchestrator; do
 done
 rm -rf "$D8" "$CWD_CASE"
 
-echo "== i) dry-run 계획: planner 모델 표시, 비플래너 미표시 =="
+echo "== i) dry-run 계획: planner 는 agy, 모델 없는 역할은 세션만 =="
 D9="$(mktemp -d)"; run_case fail "$D9" --dry-run
 OUT9="$(cat "$D9/out")"
-assert_contains "$(printf '%s' "$OUT9" | grep -F 'SID_PLANNER')" "deepseek-v4-pro" "model_dryrun: planner 모델 표시"
-assert_not_contains "$(printf '%s' "$OUT9" | grep -F 'SID_WORKER')" "deepseek-v4-pro" "model_dryrun: worker 모델 미표시"
+assert_contains "$(printf '%s\n' "$OUT9" | grep -F 't-planner')" "--kind agy" "role_dryrun: planner --kind agy"
+assert_not_contains "$OUT9" "SID_PLANNER" "role_dryrun: planner 세션 없음"
+assert_not_contains "$(printf '%s' "$OUT9" | grep -F 'SID_WORKER')" "deepseek-v4-pro" "role_dryrun: worker 모델 미표시"
 rm -rf "$D9" "$CWD_CASE"
 
 echo "== j) api 지원 판별은 실행 rc 기반: help 포맷에 'opencode api' 리터럴 없어도 지원 =="
@@ -207,9 +213,28 @@ echo "== o) 값 불변식: 세션 호출 수만큼 모두 동일한 /api =="
 D15="$(mktemp -d)"; run_case ok "$D15"
 DEF_N="$(grep -c -F 'ENV MSYS2_ARG_CONV_EXCL=/api MSYS_NO_PATHCONV=' "$D15/env.log" 2>/dev/null || true)"
 SESS_N="$(grep -c -F 'api post /api/session' "$D15/opencode.log" 2>/dev/null || true)"
-assert_exit "$SESS_N" 4 "msys_value: 역할 수(4)만큼 세션 호출"
+assert_exit "$SESS_N" 3 "msys_value: opencode 역할 수(3)만큼 세션 호출"
 assert_exit "$DEF_N" "$SESS_N" "msys_value: 세션 호출마다 동일한 /api"
 rm -rf "$D15" "$CWD_CASE"
+
+echo "== p) roles.conf 오버라이드: 실 시작 경로 payload/세션 전달 =="
+D16="$(mktemp -d)"
+ROLES_CONF='planner = opencode:opencode-go/deepseek-v4-pro' run_case ok "$D16"
+assert_exit "$RC" 0 "conf_payload: exit 0"
+LOG16="$(cat "$D16/opencode.log" 2>/dev/null)"
+assert_contains "$(printf '%s' "$LOG16" | grep -F 't-planner')" \
+  '"model":{"providerID":"opencode-go","id":"deepseek-v4-pro"}' "conf_payload: providerID/id 분해"
+assert_contains "$(cat "$D16/herdr.log" 2>/dev/null)" \
+  "-- --session ses_fake" "conf_payload: herdr start 세션 인자"
+rm -rf "$D16" "$CWD_CASE"
+
+echo "== q) 슬래시 3단 model: id 는 두 번째 이후 전체 결합 =="
+D17="$(mktemp -d)"
+ROLES_CONF='planner = opencode:openrouter/anthropic/claude-3.5-sonnet' run_case ok "$D17"
+assert_exit "$RC" 0 "model_3seg: exit 0"
+assert_contains "$(cat "$D17/opencode.log" 2>/dev/null | grep -F 't-planner')" \
+  '"model":{"providerID":"openrouter","id":"anthropic/claude-3.5-sonnet"}' "model_3seg: id 전체 결합"
+rm -rf "$D17" "$CWD_CASE"
 
 echo "-----------------------------"
 printf 'RESULT: PASS=%d FAIL=%d\n' "$PASS" "$FAIL"

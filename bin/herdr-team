@@ -86,7 +86,7 @@ VERSION="$(read_version)"
 # --- 문자열 카탈로그 (English Only) ---
 # 명세: docs/specs/ht-tui-english-fancy-spec.md §2 — 단일 로케일 확정.
 # HERDR_TEAM_LANG/LC_ALL/LANG 은 읽지 않는다(출력·경고 영향 0).
-MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.unknown parse.prefix.multiple parse.prefix.invalid layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.log.exists log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
+MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.missing.role_model parse.opt.unknown parse.prefix.multiple parse.prefix.invalid layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty roles.err.spec.invalid roles.err.conf.unknown_key roles.warn.conf.out_of_preset pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.log.exists log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
 msg() { # msg KEY [ARGS...] — 개행 포함 여부는 키 서식에 고정
   _msg_en "$@"
 }
@@ -97,6 +97,7 @@ _msg_en() {
     parse.opt.missing.cwd) printf 'error: --cwd requires a value\n' ;;
     parse.opt.missing.template_dir) printf 'error: --template-dir requires a value\n' ;;
     parse.opt.missing.preset) printf 'error: --preset requires a value (list: --list-presets)\n' ;;
+    parse.opt.missing.role_model) printf 'error: %s requires a value (<role>=<spec> or <spec>)\n' "$2" ;;
     parse.opt.unknown) printf 'error: unknown option: %s (--help)\n' "$2" ;;
     parse.prefix.multiple) printf 'error: prefix must be given once: %s\n' "$2" ;;
     parse.prefix.invalid) printf 'error: cannot determine a valid prefix\n' ;;
@@ -144,6 +145,9 @@ _msg_en() {
     pane.err.foreground) printf 'error: a foreground process (e.g. vim) holds the pane shell - close it and re-run\n' ;;
     bundle.err.missing) printf 'error: bundle missing: %s (%s)\n' "$2" "$3" ;;
     roles.err.empty) printf "error: preset '%s' has empty ROLES (check %s/preset.conf)\n" "$2" "$3" ;;
+    roles.err.spec.invalid) printf 'error: invalid role spec for %s: %s (see --help)\n' "$2" "$3" ;;
+    roles.err.conf.unknown_key) printf 'error: unknown role key in roles.conf: %s\n' "$2" ;;
+    roles.warn.conf.out_of_preset) printf "WARN: roles.conf role '%s' is not in preset '%s' -> ignored\n" "$2" "$3" ;;
     pane.err.no_base) printf 'error: cannot determine current pane id. Run inside a Herdr session\n' ;;
     pane.err.parse) printf 'error: failed to parse pane_id from %s split output: %s\n' "$2" "$3" ;;
     agent.err.session_json) printf 'error: session request JSON failed (%s)\n' "$2" ;;
@@ -247,6 +251,79 @@ ordered_presets() {
 }
 alias_target() { case "$1" in app) printf 'dev' ;; *) printf '%s' "$1" ;; esac; }
 is_alias() { case "$1" in app) return 0 ;; *) return 1 ;; esac; }
+
+# --- 역할 실행 스펙(kind + model) 해석 ---
+# 명세: docs/specs/planner-model-config-spec.md
+# 우선순위 P1 CLI(--role-model/--planner-model) > P2 <cwd>/.herdr-team/roles.conf > P3 내장 기본값.
+ROLE_SPEC_ARGS=()
+ROLE_FILE_SPECS=()
+role_trim() {
+  local s="$1"
+  s="${s#"${s%%[![:space:]]*}"}"
+  s="${s%"${s##*[![:space:]]}"}"
+  printf '%s' "$s"
+}
+# role_spec := <kind> | <kind>:<model> | <provider>/<model>(레거시=opencode) | inherit
+role_spec_validate() {
+  local spec="$1" kind model k
+  [[ "$spec" =~ ^[A-Za-z0-9._/:-]+$ ]] || return 1
+  [[ "$spec" == "inherit" ]] && return 0
+  if [[ "$spec" == *:* ]]; then
+    kind="${spec%%:*}"; model="${spec#*:}"
+    [[ "$model" =~ ^[A-Za-z0-9._/-]+$ ]] || return 1
+  elif [[ "$spec" == */* ]]; then
+    [[ "$spec" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+$ ]] || return 1
+    return 0
+  else
+    kind="$spec"
+  fi
+  for k in $SUPPORTED_KINDS; do [[ "$k" == "$kind" ]] && return 0; done
+  return 1
+}
+role_runtime() { # $1=role → "<kind> <model>" (model 없으면 빈 문자열)
+  local role="$1" spec="" kv k m
+  for kv in ${ROLE_SPEC_ARGS+"${ROLE_SPEC_ARGS[@]}"}; do
+    [[ "${kv%%=*}" == "$role" ]] && spec="${kv#*=}"
+  done
+  if [[ -z "$spec" ]]; then
+    for kv in ${ROLE_FILE_SPECS+"${ROLE_FILE_SPECS[@]}"}; do
+      [[ "${kv%%=*}" == "$role" ]] && spec="${kv#*=}"
+    done
+  fi
+  if [[ -z "$spec" ]]; then
+    if [[ "$role" == "planner" && "$KIND" == "opencode" ]]; then spec="agy"; else spec="inherit"; fi
+  fi
+  case "$spec" in
+    inherit) k="$KIND"; m="" ;;
+    *:*)     k="${spec%%:*}"; m="${spec#*:}" ;;
+    */*)     k="opencode"; m="$spec" ;;
+    *)       k="$spec"; m="" ;;
+  esac
+  printf '%s %s' "$k" "$m"
+}
+roles_conf_file() { printf '%s/.herdr-team/roles.conf' "$CWD"; }
+roles_conf_load() { # 없으면 무동작. 잘못된 값은 폴백 없이 exit 2(fail-fast).
+  local f line key val
+  f="$(roles_conf_file)"
+  [[ -f "$f" ]] || return 0
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="$(role_trim "${line%$'\r'}")"
+    [[ -z "$line" || "$line" == \#* ]] && continue
+    if [[ "$line" != *=* ]]; then msg roles.err.conf.unknown_key "$line" >&2; exit 2; fi
+    key="$(role_trim "${line%%=*}")"
+    val="$(role_trim "${line#*=}")"
+    if [[ -z "$key" ]]; then msg roles.err.conf.unknown_key "$line" >&2; exit 2; fi
+    if [[ ! " ${ROLES[*]} " == *" $key "* ]]; then
+      case " orchestrator planner worker reviewer taskmanager researcher ops " in
+        *" $key "*) msg roles.warn.conf.out_of_preset "$key" "$PRESET" >&2; continue ;;
+      esac
+      msg roles.err.conf.unknown_key "$key" >&2; exit 2
+    fi
+    [[ -z "$val" ]] && continue
+    if ! role_spec_validate "$val"; then msg roles.err.spec.invalid "$key" "$val" >&2; exit 2; fi
+    ROLE_FILE_SPECS+=("$key=$val")
+  done < "$f"
+}
 is_known_preset() { is_discovered "$1" || is_alias "$1"; }
 # jq -r 출력의 CR 제거: Windows 네이티브 jq.exe는 stdout을 텍스트 모드로 써서 CRLF를 출력한다.
 jq_text() { jq -r "$@" | tr -d '\r'; }
@@ -309,6 +386,13 @@ Options:
   --kind KIND       agent kind for `herdr agent start` (default: opencode / TUI menu)
                     (supported: opencode, claude, codex, agy, pi, gemini, cursor, etc.
                      or HERDR_TEAM_KIND)
+  --role-model R=S  per-role runtime spec (repeatable). R = role name,
+                    S = KIND | KIND:MODEL | PROVIDER/MODEL (legacy, = opencode) | inherit
+                    (e.g. --role-model planner=agy:gemini-4-neon-high)
+  --planner-model S shorthand for --role-model planner=S
+  Overrides: CLI > <cwd>/.herdr-team/roles.conf (`role = spec`) > built-in default
+                    (default: planner runs on kind=agy; other roles inherit --kind,
+                     model unspecified)
   --cwd PATH        working directory (default: $PWD)
   --template-dir D  template directory (default: ~/templates/agent-team,
                     or HERDR_TEAM_TEMPLATE_DIR)
@@ -391,6 +475,16 @@ while [[ $# -gt 0 ]]; do
     --watcher) WATCHER=1; shift ;;
     --no-auto-allow) NO_AUTO_ALLOW=1; shift ;;
     --kind) if [[ -z "${2:-}" ]]; then msg parse.opt.missing.kind >&2; exit 2; fi; KIND_ARG="$2"; shift 2 ;;
+    --role-model)
+      if [[ -z "${2:-}" ]]; then msg parse.opt.missing.role_model --role-model >&2; exit 2; fi
+      if [[ "$2" != *=* ]]; then msg roles.err.spec.invalid "<role>=<spec>" "$2" >&2; exit 2; fi
+      _rm_key="$(role_trim "${2%%=*}")"; _rm_spec="$(role_trim "${2#*=}")"
+      if ! role_spec_validate "$_rm_spec"; then msg roles.err.spec.invalid "$_rm_key" "$_rm_spec" >&2; exit 2; fi
+      ROLE_SPEC_ARGS+=("$_rm_key=$_rm_spec"); shift 2 ;;
+    --planner-model)
+      if [[ -z "${2:-}" ]]; then msg parse.opt.missing.role_model --planner-model >&2; exit 2; fi
+      if ! role_spec_validate "$2"; then msg roles.err.spec.invalid planner "$2" >&2; exit 2; fi
+      ROLE_SPEC_ARGS+=("planner=$2"); shift 2 ;;
     --layout) if [[ -z "${2:-}" ]]; then msg parse.opt.missing.layout >&2; exit 2; fi; LAYOUT_ARG="$2"; shift 2 ;;
     --cwd) if [[ -z "${2:-}" ]]; then msg parse.opt.missing.cwd >&2; exit 2; fi; CWD="$2"; shift 2 ;;
     --template-dir) if [[ -z "${2:-}" ]]; then msg parse.opt.missing.template_dir >&2; exit 2; fi; TEMPLATE_DIR="$2"; shift 2 ;;
@@ -476,14 +570,24 @@ ht_box_titled() { # $1=title $2=footer; $3... = rows (TTY 전용 박스)
   printf '\033[34m%s\033[0m\n' "$bar"
 }
 ht_summary() { # 성공 종료 요약 — dry-run 제외 실 실행 전용 (plain 2행 계약 불변)
+  # 역할별 kind 편차(예: planner=agy)는 전역 kind 와 다를 때만 표기한다.
+  local _rk="" _r="" _rt="" _rows=()
+  for _r in "${ROLES[@]}"; do
+    _rt="$(role_runtime "$_r")"
+    [[ "${_rt%% *}" == "$KIND" ]] && continue
+    _rk+="$_r=${_rt%% *} "
+  done
+  _rk="${_rk% }"
   if [[ "$HT_STYLE_COLOR" -eq 1 ]]; then
-    local _rows=("prefix : $PREFIX" "preset : $PRESET" "kind   : $KIND" "layout : $LAYOUT" "agents : ${#ROLES[@]}")
+    _rows=("prefix : $PREFIX" "preset : $PRESET" "kind   : $KIND" "layout : $LAYOUT" "agents : ${#ROLES[@]}")
+    [[ -n "$_rk" ]] && _rows+=("roles  : $_rk")
     if [[ "$(ht_cols)" -ge 40 ]] && ht_menu_rows_fit "$(ht_cols)" "Team ready" "next: herdr agent list" "${_rows[@]}"; then
       ht_box_titled "Team ready" "next: herdr agent list" "${_rows[@]}"
       return 0
     fi
   fi
   printf '[done] prefix=%s preset=%s kind=%s layout=%s agents=%s\n' "$PREFIX" "$PRESET" "$KIND" "$LAYOUT" "${#ROLES[@]}"
+  [[ -n "$_rk" ]] && printf 'roles: %s\n' "$_rk"
   printf 'next: herdr agent list\n'
 }
 
@@ -862,6 +966,9 @@ role_agent() { printf '%s-%s' "$PREFIX" "$1"; }
 PLANNER="$(role_agent planner)"
 WORKER="$(role_agent worker)"
 REVIEWER="$(role_agent reviewer)"
+
+# 역할 실행 스펙 오버라이드 파일 로드(<cwd>/.herdr-team/roles.conf). 잘못된 값은 여기서 fail-fast.
+roles_conf_load
 
 # --- 프리셋별 문서 격리 (agents/<preset>/) 헬퍼 ---
 preset_state_file() { printf '%s/.herdr-team/preset' "$CWD"; }
@@ -1447,15 +1554,10 @@ need_cmd() {
 # 역할 agent 로 고정된 opencode 세션을 미리 만들고 session id를 stdout으로 돌려준다.
 # dry-run에서는 계획 라인만 출력하고 값을 반환하지 않는다(--dry-run 면제, R6).
 # location 미지정 시 $HOME에 귀속되므로(E19) 반드시 location.directory를 명시한다.
-# 역할별 세션 모델: 값이 비면 opencode 기본 모델 상속(무지정).
+# 역할별 세션 모델: 빈 값이면 opencode 기본 모델 상속(무지정).
 # 근거: docs/specs/role-model-config.md (agent md frontmatter 의 model 은 v2 세션에 반영되지 않음)
+# 모델 해석 정본은 role_runtime() (menus/spec: docs/specs/planner-model-config-spec.md)
 # shortcut: "provider/model#variant" 미지원, 필요해지면 split("#") 확장
-role_model() {
-  case "$1" in
-    planner) printf 'opencode-go/deepseek-v4-pro' ;;
-    *) printf '' ;;
-  esac
-}
 
 # opencode api 서브커맨드 지원 판별(1회 캐시). 문자열 grep 금지 — 실행 결과+종료코드 기반(I2).
 # 판별 불가/미지원 → 0 (안전 기본값: permissions는 v1_skip 보존, 시작은 세션 사전생성 fail-fast가 실질 게이트).
@@ -1467,10 +1569,9 @@ opencode_supports_api() {
   [[ "$OPENCODE_API_SUPPORTED" == "1" ]]
 }
 
-opencode_session_for() {
-  local agent="$1" var payload out sid m mp
+opencode_session_for() { # $1=agent $2=model(빈 값이면 무지정)
+  local agent="$1" m="${2:-}" var payload out sid mp
   var="SID_$(printf '%s' "${agent#"$PREFIX"-}" | tr '[:lower:]' '[:upper:]')"
-  m="$(role_model "${agent#"$PREFIX"-}")"
   mp=""
   [[ -n "$m" ]] && mp=",model:{providerID:\"${m%%/*}\",id:\"${m#*/}\"}"
   if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -1479,7 +1580,7 @@ opencode_session_for() {
     return 0
   fi
   if ! payload="$(jq -nc --arg a "$agent" --arg d "$CWD_HERDR" --arg m "$m" \
-      '{agent:$a,title:$a,location:{directory:$d}} + (if $m=="" then {} else {model:($m|split("/")|{providerID:.[0],id:.[1]})} end)')"; then
+      '{agent:$a,title:$a,location:{directory:$d}} + (if $m=="" then {} else {model:($m|split("/")|{providerID:.[0],id:(.[1:]|join("/"))})} end)')"; then
     msg agent.err.session_json "$agent" >&2
     return 1
   fi
@@ -1794,7 +1895,7 @@ setup_panes() {
   # dry-run은 herdr/jq 없이도 계획 출력 (TUI·인자 검증용)
   if [[ "$DRY_RUN" -eq 1 ]]; then
     log "prefix=${PREFIX} preset=${PRESET} kind=${KIND} layout=${LAYOUT} cwd=${CWD} (dry-run)"
-    local _prev="BASE" _role _var _agent _i _k=0 _ratio="" _agent_flag=""
+    local _prev="BASE" _role _var _agent _i _k=0 _ratio="" _agent_flag="" _rt="" _rkind="" _rmodel=""
     printf '+ BASE=$(herdr pane current | jq -r .result.pane.pane_id)  # PM pane\n'
     if [[ "$LAYOUT" == "2col" && "$has_orchestrator" -eq 1 ]]; then
       local _right_roles=()
@@ -1856,14 +1957,18 @@ setup_panes() {
       for _role in "${ROLES[@]}"; do
         _var="P_$(printf '%s' "$_role" | tr '[:lower:]' '[:upper:]')"
         _agent="$(role_agent "$_role")"
-        if [[ "$KIND" == "opencode" ]]; then
-          opencode_session_for "$_agent"
+        _rt="$(role_runtime "$_role")"; _rkind="${_rt%% *}"; _rmodel="${_rt#* }"
+        if [[ "$_rkind" == "opencode" ]]; then
+          opencode_session_for "$_agent" "$_rmodel"
           _sid_var="SID_$(printf '%s' "$_role" | tr '[:lower:]' '[:upper:]')"
           printf '+ wait_pane_ready "$%s"\n' "$_var"
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$%s" -- --session "$%s"\n' "$_agent" "$_agent" "$KIND" "$_var" "$_sid_var"
+          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$%s" -- --session "$%s"\n' "$_agent" "$_agent" "$_rkind" "$_var" "$_sid_var"
+        elif [[ -n "$_rmodel" ]]; then
+          printf '+ wait_pane_ready "$%s"\n' "$_var"
+          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$%s" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_var" "$_rmodel"
         else
           printf '+ wait_pane_ready "$%s"\n' "$_var"
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$%s"\n' "$_agent" "$_agent" "$KIND" "$_var"
+          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$%s"\n' "$_agent" "$_agent" "$_rkind" "$_var"
         fi
       done
     fi
@@ -1974,26 +2079,37 @@ setup_panes() {
   done
 
   if [[ "$NO_START" -eq 0 ]]; then
-    if [[ "$KIND" == "opencode" ]]; then need_cmd opencode; fi
+    local _need_opencode=0 _rt="" _rkind="" _rmodel="" _r
+    for _r in "${ROLES[@]}"; do
+      _rt="$(role_runtime "$_r")"
+      [[ "${_rt%% *}" == "opencode" ]] && _need_opencode=1
+    done
+    if [[ "$_need_opencode" -eq 1 ]]; then need_cmd opencode; fi
     local sid=""
     i=0
     for role in "${ROLES[@]}"; do
       agent="$(role_agent "$role")"
+      _rt="$(role_runtime "$role")"; _rkind="${_rt%% *}"; _rmodel="${_rt#* }"
       if ! herdr agent list 2>/dev/null | grep -q -- "$agent"; then
         # shell 미준비 race(agent_pane_busy) 방지: start 직전에 pane ready 이벤트 확정.
         wait_pane_ready "${PANE_IDS[$i]}" || { msg agent.err.start_abort "$agent" "${PANE_IDS[$i]}" >&2; exit 1; }
-        if [[ "$KIND" == "opencode" ]]; then
-          if ! sid="$(opencode_session_for "$agent")"; then
+        if [[ "$_rkind" == "opencode" ]]; then
+          if ! sid="$(opencode_session_for "$agent" "$_rmodel")"; then
             msg agent.err.session_abort "$agent" "${#PANE_IDS[@]}" >&2
             exit 1
           fi
-          if ! run herdr agent start "$agent" --kind "$KIND" --timeout "$HT_AGENT_START_TIMEOUT_MS" \
+          if ! run herdr agent start "$agent" --kind "$_rkind" --timeout "$HT_AGENT_START_TIMEOUT_MS" \
               --pane "${PANE_IDS[$i]}" -- --session "$sid"; then
             msg agent.err.start_fail "$agent" "${PANE_IDS[$i]}" >&2
             exit 1
           fi
+        elif [[ -n "$_rmodel" ]]; then
+          if ! run herdr agent start "$agent" --kind "$_rkind" --pane "${PANE_IDS[$i]}" -- --model "$_rmodel"; then
+            msg agent.err.start_fail "$agent" "${PANE_IDS[$i]}" >&2
+            exit 1
+          fi
         else
-          run herdr agent start "$agent" --kind "$KIND" --pane "${PANE_IDS[$i]}"
+          run herdr agent start "$agent" --kind "$_rkind" --pane "${PANE_IDS[$i]}"
         fi
       else msg agent.log.exists "$agent"; fi
       i=$((i+1))

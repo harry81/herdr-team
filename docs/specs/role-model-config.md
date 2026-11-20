@@ -1,5 +1,7 @@
 # 역할별 모델 구성 — planner = `opencode-go/deepseek-v4-pro`, 나머지 역할 무지정
 
+> **대체됨**: planner 기본값은 `docs/specs/planner-model-config-spec.md` 로 대체되었다(기본 `agy` + 프로젝트별 오버라이드). 본 문서는 세션 payload 모델 전달 메커니즘의 근거로만 유지한다.
+
 - **상태**: 제안(Draft) — 구현 전
 - **변경 이력**: 2026-11-18 planner 기본 모델 `opencode-go/glm-5.3-flash` → `opencode-go/deepseek-v4-pro` 교체. 현행 구성·수용기준만 갱신하고, 실측 증거 행(E1·E4·E5·E7·E8·E11)은 당시 기록 그대로 보존한다.
 - **대상 버전**: opencode `v2.0.32` (`/api` HttpApi v2 표면), herdr CLI, herdr-team `bin/herdr-team` (bash)

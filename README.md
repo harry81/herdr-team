@@ -166,20 +166,21 @@ herdr-team/
    (Use `--layout right-stack` if you prefer the single right-column stack layout).
 5. **Equalize** — down splits pass `--ratio 1/(N-k+1)` (and `0.5` for PM/TM), so panes are exactly
    equalized without manual resize.
-6. **Label + start** — renames to ① PM / ② Task Manager / ③④⑤ roles. For kind `opencode`,
-   one session per role is pre-created with that role's primary agent
+6. **Label + start** — renames to ① PM / ② Task Manager / ③④⑤ roles. For each role resolving to
+   kind `opencode`, one session is pre-created with that role's primary agent
    (`opencode api post /api/session` with `location.directory`) and bound to the pane:
    `herdr agent start <prefix>-<role> --kind opencode --pane <pane> -- --session <sid>`.
    No key injection and no project config edits; if session creation fails the launch aborts
    instead of silently falling back to the default Build agent (existing agents are skipped).
 
-   `--dry-run` prints one session plan line per role:
+   `--dry-run` prints one plan line per role (the planner default is `--kind agy`):
    ```text
-   + SID_PLANNER=$(opencode api post /api/session -d "$(jq -nc --arg a <prefix>-planner --arg d <cwd> '{agent:$a,title:$a,location:{directory:$d}}')" | jq -r .data.id)
-   + herdr agent list | grep -q <prefix>-planner || herdr agent start <prefix>-planner --kind opencode --pane "$P_PLANNER" -- --session "$SID_PLANNER"
+   + SID_WORKER=$(opencode api post /api/session -d "$(jq -nc --arg a <prefix>-worker --arg d <cwd> '{agent:$a,title:$a,location:{directory:$d}}')" | jq -r .data.id)
+   + herdr agent list | grep -q <prefix>-worker || herdr agent start <prefix>-worker --kind opencode --pane "$P_WORKER" -- --session "$SID_WORKER"
    ```
 
-   Non-opencode kinds keep the plain `herdr agent start <prefix>-<role> --kind <kind> --pane <pane>` form.
+   Non-opencode kinds keep the plain `herdr agent start <prefix>-<role> --kind <kind> --pane <pane>` form
+   (and pass a model via `-- --model <id>` when the role spec sets one).
 
 `install.sh` creates these symlinks (plus `~/bin` PATH registration in
 `~/.bashrc`/`~/.zshrc`, marker comment, idempotent):
@@ -385,7 +386,11 @@ User → PM(agy) → task manager → planner → worker → reviewer ─[APPROV
   communication & top-level goals.
 - Only worker edits code. Reviewer runs static review + build/unit/integration·E2E·regression, then judges only.
 - On-demand: researcher (research), ops (deploy/infra) — started by PM when needed.
-- Per-role model: planner runs on `opencode-go/deepseek-v4-pro`; other roles leave the model unspecified and inherit the project default. (kind=opencode sessions)
+- Per-role runtime: the planner starts on `agy` by default; other roles inherit the global
+  `--kind` with no model. Override per role with `--role-model <role>=<spec>` /
+  `--planner-model <spec>` (spec: `agy`, `agy:model`, `provider/model`, or `inherit`), or
+  project-locally in `<cwd>/.herdr-team/roles.conf` (`planner = agy:gemini-4-neon-high`).
+  CLI > roles.conf > built-in default; invalid specs exit 2.
 - See template `AGENTS.md` + role docs for the full protocol.
 
 ### Tests
