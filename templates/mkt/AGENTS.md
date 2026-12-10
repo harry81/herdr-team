@@ -60,6 +60,7 @@
    - ℹ️ 중복 대기 금지는 "절대 한 줄에 여러 명령어 실행 금지"(단일 명령 불변식)와 별개의 독립 규칙이며, 기존 규칙을 대체하지 않는다.
    - ⚠️ **`--until` 단일 상태값**: `--until` 은 상태 **하나만** 받는다. `--until idle,done` 처럼 콤마로 나열하면 `invalid agent status` 에러다. 여러 상태를 기다리려면 플래그를 반복(`--until idle --until done`)하거나 `--until` 을 생략한 `herdr agent wait <TARGET>`(기본: idle/done/blocked 매칭)을 쓴다.
 4. **무방치 원칙 (Orchestrator)**: 각 에이전트가 작업 완료 후 idle로 방치되지 않도록 완료 즉시 다음 단계를 연결합니다.
+5. **탭·prefix 완전 분리**: 에이전트는 자기 `{{PREFIX}}`와 현재 탭에 속한 에이전트에게만 요청한다. 다른 탭의 에이전트 호출과 다른 prefix 에이전트 호출은 절대 금지다. `herdr agent list`로 조회할 때는 자기 `{{PREFIX}}` 이름과 자기 탭 ID로 대상을 식별·필터링하며, 유사한 이름이라도 다른 prefix나 다른 탭이면 대상에서 제외한다.
 
 ---
 

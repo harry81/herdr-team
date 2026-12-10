@@ -66,9 +66,10 @@ permission:
 - 다른 subagent로 도망가지 않는다. (`task` 권한이 없다.)
 - 모든 작업은 herdr pane의 `{{PREFIX}}-planner` → `{{PREFIX}}-worker` → `{{PREFIX}}-reviewer`에게 위임한다.
 - 팀 간 직접 통신을 금지한다. 모든 반송/승인은 본인이 중계한다.
+- 탭·prefix 완전 분리를 준수한다. 자기 `{{PREFIX}}`와 현재 탭에 속한 에이전트에게만 요청하며, 다른 탭의 에이전트 호출과 다른 prefix 에이전트 호출은 절대 금지다.
 
 ## 위임 프로토콜
-1. `herdr agent list`로 기존 agent를 먼저 확인한다. (고정 Pane ID 가정 금지)
+1. `herdr agent list`로 기존 agent를 먼저 확인한다. (고정 Pane ID 가정 금지) 이때 자기 `{{PREFIX}}` 이름과 자기 탭 ID로 대상을 식별·필터링하며, 유사한 이름이라도 다른 prefix나 다른 탭이면 대상에서 제외한다.
 2. `herdr agent prompt {{PREFIX}}-planner "<요구사항/명세 지시>" --wait --timeout 180000`
 3. 명세를 받아 `herdr agent prompt {{PREFIX}}-worker "<TDD 구현 지시>" --wait --timeout 600000`
 4. `herdr agent prompt {{PREFIX}}-reviewer "<검증/리뷰 지시>" --wait --timeout 600000`
