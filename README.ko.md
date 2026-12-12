@@ -168,7 +168,7 @@ herdr-team/
    키 주입 없음, 프로젝트 설정 파일 무수정. 세션 생성에 실패하면 기본 Build agent로 조용히 폴백하지 않고
    즉시 중단합니다(이미 실행 중인 agent는 생략).
 
-   `--dry-run`은 역할별 계획 라인을 출력합니다 (planner 기본값은 `--kind agy`):
+   `--dry-run`은 역할별 계획 라인을 출력합니다 (planner 기본값은 `--kind claude`):
    ```text
    + SID_WORKER=$(opencode api post /api/session -d "$(jq -nc --arg a <prefix>-worker --arg d <cwd> '{agent:$a,title:$a,location:{directory:$d}}')" | jq -r .data.id)
    + herdr agent list | grep -q <prefix>-worker || herdr agent start <prefix>-worker --kind opencode --pane "$P_WORKER" -- --session "$SID_WORKER"
@@ -366,9 +366,9 @@ User → PM(agy) → task manager → planner → worker → reviewer ─[APPROV
 - task manager가 순차 파이프라인을 중계(코드 수정 금지). PM은 사용자 소통·상위 목표 수립만.
 - 수정 권한은 worker만. reviewer는 정적 리뷰 + 빌드/단위/통합·E2E·회귀 직접 실행 후 판정만.
 - on-demand: researcher(조사), ops(배포·인프라) — PM이 필요 시 기동.
-- 역할별 실행 스펙: planner(기획)는 기본 `agy` 로 기동하고, 나머지 역할은 전역 `--kind` 상속 + 모델 무지정.
-  `--role-model <role>=<spec>` / `--planner-model <spec>` (spec: `agy`, `agy:model`, `provider/model`, `inherit`)
-  또는 프로젝트 로컬 `<cwd>/.herdr-team/roles.conf` (`planner = agy:gemini-4-neon-high`) 로 덮어씁니다.
+- 역할별 실행 스펙: planner(기획)는 기본 `claude` 로 기동하고, 나머지 역할은 전역 `--kind` 상속 + 모델 무지정.
+  `--role-model <role>=<spec>` / `--planner-model <spec>` (spec: `claude`, `claude:model`, `provider/model`, `inherit`)
+  또는 프로젝트 로컬 `<cwd>/.herdr-team/roles.conf` (`planner = claude:claude-opus-4-5`) 로 덮어씁니다.
   우선순위 CLI > roles.conf > 내장 기본값, 잘못된 spec 은 exit 2.
 - 상세 규율은 템플릿 `AGENTS.md` + 역할 문서를 참조.
 

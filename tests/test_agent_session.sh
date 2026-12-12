@@ -124,7 +124,7 @@ D5="$(mktemp -d)"; run_case fail "$D5" --dry-run
 assert_exit "$RC" 0 "session_dryrun: exit 0"
 if [[ ! -f "$D5/opencode.log" ]]; then ok "session_dryrun: opencode 미호출"; else bad "session_dryrun: opencode 미호출"; fi
 assert_contains "$(cat "$D5/out")" "SID_ORCHESTRATOR" "session_dryrun: SID 계획 출력"
-assert_not_contains "$(cat "$D5/out")" "SID_PLANNER" "session_dryrun: planner(agy) 세션 계획 없음"
+assert_not_contains "$(cat "$D5/out")" "SID_PLANNER" "session_dryrun: planner(claude) 세션 계획 없음"
 assert_contains "$(cat "$D5/out")" "-- --session" "session_dryrun: 세션 바인딩 계획"
 rm -rf "$D5" "$CWD_CASE"
 
@@ -135,12 +135,12 @@ if [[ ! -f "$D6/opencode.log" ]]; then ok "session_kind_gate: opencode 미호출
 assert_not_contains "$(cat "$D6/out")" "api post /api/session" "session_kind_gate: 세션 계획 미출력"
 rm -rf "$D6" "$CWD_CASE"
 
-echo "== g) 실모드 planner: kind=agy 기동(opencode 세션 없음) =="
+echo "== g) 실모드 planner: kind=claude 기동(opencode 세션 없음) =="
 D7="$(mktemp -d)"; run_case ok "$D7"
-assert_exit "$RC" 0 "planner_agy: exit 0"
+assert_exit "$RC" 0 "planner_claude: exit 0"
 LOG7H="$(cat "$D7/herdr.log" 2>/dev/null)"
-assert_contains "$(printf '%s' "$LOG7H" | grep -F 't-planner')" "--kind agy" "planner_agy: --kind agy 기동"
-assert_not_contains "$(cat "$D7/opencode.log" 2>/dev/null)" "t-planner" "planner_agy: opencode 세션 미생성"
+assert_contains "$(printf '%s' "$LOG7H" | grep -F 't-planner')" "--kind claude" "planner_claude: --kind claude 기동"
+assert_not_contains "$(cat "$D7/opencode.log" 2>/dev/null)" "t-planner" "planner_claude: opencode 세션 미생성"
 rm -rf "$D7" "$CWD_CASE"
 
 echo "== h) 실모드 비플래너 payload: model 키 생략 =="
@@ -151,10 +151,10 @@ for _r in worker reviewer orchestrator; do
 done
 rm -rf "$D8" "$CWD_CASE"
 
-echo "== i) dry-run 계획: planner 는 agy, 모델 없는 역할은 세션만 =="
+echo "== i) dry-run 계획: planner 는 claude, 모델 없는 역할은 세션만 =="
 D9="$(mktemp -d)"; run_case fail "$D9" --dry-run
 OUT9="$(cat "$D9/out")"
-assert_contains "$(printf '%s\n' "$OUT9" | grep -F 't-planner')" "--kind agy" "role_dryrun: planner --kind agy"
+assert_contains "$(printf '%s\n' "$OUT9" | grep -F 't-planner')" "--kind claude" "role_dryrun: planner --kind claude"
 assert_not_contains "$OUT9" "SID_PLANNER" "role_dryrun: planner 세션 없음"
 assert_not_contains "$(printf '%s' "$OUT9" | grep -F 'SID_WORKER')" "deepseek-v4-pro" "role_dryrun: worker 모델 미표시"
 rm -rf "$D9" "$CWD_CASE"

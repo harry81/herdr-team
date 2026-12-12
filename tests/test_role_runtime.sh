@@ -39,10 +39,10 @@ start_line() { # $1=output $2=role → 해당 역할 start 계획 라인(없으�
   printf '%s\n' "$1" | grep -F "herdr agent start t-$2 " || true
 }
 
-echo "== T1-a) 기본값: planner=agy, 나머지 opencode 세션 =="
+echo "== T1-a) 기본값: planner=claude, 나머지 opencode 세션 =="
 run_dry
 assert_exit "$RC" 0 "default: exit 0"
-assert_contains "$(start_line "$OUT" planner)" "t-planner --kind agy" "default: planner --kind agy"
+assert_contains "$(start_line "$OUT" planner)" "t-planner --kind claude" "default: planner --kind claude"
 assert_not_contains "$OUT" "SID_PLANNER" "default: planner 세션 계획 없음"
 for r in orchestrator worker reviewer; do
   assert_contains "$(start_line "$OUT" "$r")" "-- --session" "default: t-$r 세션 바인딩"
@@ -72,7 +72,7 @@ assert_contains "$(start_line "$OUT" planner)" "-- --model model-b" "priority: �
 
 echo "== T1-c) 역할 독립성: 파일에 worker 만 지정 =="
 run_dry --conf 'worker = agy'
-assert_contains "$(start_line "$OUT" planner)" "t-planner --kind agy" "independence: planner 기본 유지"
+assert_contains "$(start_line "$OUT" planner)" "t-planner --kind claude" "independence: planner 기본 유지"
 assert_contains "$(start_line "$OUT" worker)" "t-worker --kind agy" "independence: worker 만 변경"
 
 echo "== T1-d) 검증 실패 → exit 2, 계획 0줄 =="
@@ -94,7 +94,7 @@ assert_exit "$RC" 2 "invalid_cli_spec: exit 2"
 echo "== T1-e) 파일 부재 → 무경고 기본값 =="
 run_dry
 assert_not_contains "$ERR" "WARN" "no_conf: 경고 없음"
-assert_contains "$(start_line "$OUT" planner)" "t-planner --kind agy" "no_conf: 기본값"
+assert_contains "$(start_line "$OUT" planner)" "t-planner --kind claude" "no_conf: 기본값"
 
 echo "== T1-f) 레거시 문법 = opencode: 문법 =="
 run_dry --conf 'planner = opencode-go/deepseek-v4-pro'
@@ -114,7 +114,7 @@ run_dry --kind agy
 AGY_LINES="$(printf '%s\n' "$OUT" | grep -F 'herdr agent start' | grep -c -F -- '--kind agy' || true)"
 assert_exit "$AGY_LINES" "$CODEX_LINES" "base_kind agy: 전 역할 agy"
 run_dry
-assert_contains "$(start_line "$OUT" planner)" "t-planner --kind agy" "base_kind 기본: planner agy"
+assert_contains "$(start_line "$OUT" planner)" "t-planner --kind claude" "base_kind 기본: planner claude"
 
 echo "== T1-h) roles.conf key 검증 =="
 run_dry --conf 'foo = agy'

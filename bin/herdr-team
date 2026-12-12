@@ -291,7 +291,7 @@ role_runtime() { # $1=role → "<kind> <model>" (model 없으면 빈 문자열)
     done
   fi
   if [[ -z "$spec" ]]; then
-    if [[ "$role" == "planner" && "$KIND" == "opencode" ]]; then spec="agy"; else spec="inherit"; fi
+    if [[ "$role" == "planner" && "$KIND" == "opencode" ]]; then spec="claude"; else spec="inherit"; fi
   fi
   case "$spec" in
     inherit) k="$KIND"; m="" ;;
@@ -388,10 +388,10 @@ Options:
                      or HERDR_TEAM_KIND)
   --role-model R=S  per-role runtime spec (repeatable). R = role name,
                     S = KIND | KIND:MODEL | PROVIDER/MODEL (legacy, = opencode) | inherit
-                    (e.g. --role-model planner=agy:gemini-4-neon-high)
+                    (e.g. --role-model planner=claude:claude-opus-4-5)
   --planner-model S shorthand for --role-model planner=S
   Overrides: CLI > <cwd>/.herdr-team/roles.conf (`role = spec`) > built-in default
-                    (default: planner runs on kind=agy; other roles inherit --kind,
+                    (default: planner runs on kind=claude; other roles inherit --kind,
                      model unspecified)
   --cwd PATH        working directory (default: $PWD)
   --template-dir D  template directory (default: ~/templates/agent-team,
@@ -570,7 +570,7 @@ ht_box_titled() { # $1=title $2=footer; $3... = rows (TTY 전용 박스)
   printf '\033[34m%s\033[0m\n' "$bar"
 }
 ht_summary() { # 성공 종료 요약 — dry-run 제외 실 실행 전용 (plain 2행 계약 불변)
-  # 역할별 kind 편차(예: planner=agy)는 전역 kind 와 다를 때만 표기한다.
+  # 역할별 kind 편차(예: planner=claude)는 전역 kind 와 다를 때만 표기한다.
   local _rk="" _r="" _rt="" _rows=()
   for _r in "${ROLES[@]}"; do
     _rt="$(role_runtime "$_r")"

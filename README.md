@@ -173,7 +173,7 @@ herdr-team/
    No key injection and no project config edits; if session creation fails the launch aborts
    instead of silently falling back to the default Build agent (existing agents are skipped).
 
-   `--dry-run` prints one plan line per role (the planner default is `--kind agy`):
+   `--dry-run` prints one plan line per role (the planner default is `--kind claude`):
    ```text
    + SID_WORKER=$(opencode api post /api/session -d "$(jq -nc --arg a <prefix>-worker --arg d <cwd> '{agent:$a,title:$a,location:{directory:$d}}')" | jq -r .data.id)
    + herdr agent list | grep -q <prefix>-worker || herdr agent start <prefix>-worker --kind opencode --pane "$P_WORKER" -- --session "$SID_WORKER"
@@ -386,10 +386,10 @@ User → PM(agy) → task manager → planner → worker → reviewer ─[APPROV
   communication & top-level goals.
 - Only worker edits code. Reviewer runs static review + build/unit/integration·E2E·regression, then judges only.
 - On-demand: researcher (research), ops (deploy/infra) — started by PM when needed.
-- Per-role runtime: the planner starts on `agy` by default; other roles inherit the global
+- Per-role runtime: the planner starts on `claude` by default; other roles inherit the global
   `--kind` with no model. Override per role with `--role-model <role>=<spec>` /
-  `--planner-model <spec>` (spec: `agy`, `agy:model`, `provider/model`, or `inherit`), or
-  project-locally in `<cwd>/.herdr-team/roles.conf` (`planner = agy:gemini-4-neon-high`).
+  `--planner-model <spec>` (spec: `claude`, `claude:model`, `provider/model`, or `inherit`), or
+  project-locally in `<cwd>/.herdr-team/roles.conf` (`planner = claude:claude-opus-4-5`).
   CLI > roles.conf > built-in default; invalid specs exit 2.
 - See template `AGENTS.md` + role docs for the full protocol.
 
