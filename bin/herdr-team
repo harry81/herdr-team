@@ -291,7 +291,11 @@ role_runtime() { # $1=role → "<kind> <model>" (model 없으면 빈 문자열)
     done
   fi
   if [[ -z "$spec" ]]; then
-    if [[ "$role" == "planner" && "$KIND" == "opencode" ]]; then spec="claude"; else spec="inherit"; fi
+    # PM은 KIND와 무관하게 agy 고정(AGENTS.md §1). P1/P2 오버라이드는 위에서 이미 처리.
+    if   [[ "$role" == "pm" ]]; then spec="agy"
+    elif [[ "$role" == "planner" && "$KIND" == "opencode" ]]; then spec="claude"
+    else spec="inherit"
+    fi
   fi
   case "$spec" in
     inherit) k="$KIND"; m="" ;;
@@ -313,7 +317,7 @@ roles_conf_load() { # 없으면 무동작. 잘못된 값은 폴백 없이 exit 2
     key="$(role_trim "${line%%=*}")"
     val="$(role_trim "${line#*=}")"
     if [[ -z "$key" ]]; then msg roles.err.conf.unknown_key "$line" >&2; exit 2; fi
-    if [[ ! " ${ROLES[*]} " == *" $key "* ]]; then
+    if [[ ! " ${ROLES[*]} pm " == *" $key "* ]]; then
       case " orchestrator planner worker reviewer taskmanager researcher ops " in
         *" $key "*) msg roles.warn.conf.out_of_preset "$key" "$PRESET" >&2; continue ;;
       esac
@@ -1946,6 +1950,19 @@ setup_panes() {
       done
     fi
     printf '+ herdr pane rename "$BASE" "[1] PM"\n'
+    if [[ "$NO_START" -eq 0 ]]; then
+      _agent="${PREFIX}-pm"
+      _rt="$(role_runtime "pm")"; _rkind="${_rt%% *}"; _rmodel="${_rt#* }"
+      printf '+ wait_pane_ready "$BASE"\n'
+      if [[ "$_rkind" == "opencode" ]]; then
+        opencode_session_for "$_agent" "$_rmodel"
+        printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$BASE" -- --session "$SID_PM"\n' "$_agent" "$_agent" "$_rkind"
+      elif [[ -n "$_rmodel" ]]; then
+        printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_rmodel"
+      else
+        printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE"\n' "$_agent" "$_agent" "$_rkind"
+      fi
+    fi
     _i=0
     for _role in "${ROLES[@]}"; do
       _var="P_$(printf '%s' "$_role" | tr '[:lower:]' '[:upper:]')"
@@ -2078,8 +2095,40 @@ setup_panes() {
     i=$((i+1))
   done
 
+  # PM agent start (BASE pane): orchestrator가 기동 직후 PM에 메시지를 보내므로 ROLES[] 기동보다 먼저.
+  if [[ "$NO_START" -eq 0 ]]; then
+    local _pm_agent="${PREFIX}-pm" _pm_rt="" _pm_kind="" _pm_model="" _pm_sid=""
+    _pm_rt="$(role_runtime "pm")"; _pm_kind="${_pm_rt%% *}"; _pm_model="${_pm_rt#* }"
+    if ! herdr agent list 2>/dev/null | grep -q -- "$_pm_agent"; then
+      wait_pane_ready "$base_pane" || { msg agent.err.start_abort "$_pm_agent" "$base_pane" >&2; exit 1; }
+      if [[ "$_pm_kind" == "opencode" ]]; then
+        if ! _pm_sid="$(opencode_session_for "$_pm_agent" "$_pm_model")"; then
+          msg agent.err.session_abort "$_pm_agent" "${#PANE_IDS[@]}" >&2
+          exit 1
+        fi
+        if ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --timeout "$HT_AGENT_START_TIMEOUT_MS" \
+            --pane "$base_pane" -- --session "$_pm_sid"; then
+          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
+          exit 1
+        fi
+      elif [[ -n "$_pm_model" ]]; then
+        if ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --pane "$base_pane" -- --model "$_pm_model"; then
+          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
+          exit 1
+        fi
+      else
+        if ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --pane "$base_pane"; then
+          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
+          exit 1
+        fi
+      fi
+    else msg agent.log.exists "$_pm_agent"; fi
+  fi
+
   if [[ "$NO_START" -eq 0 ]]; then
     local _need_opencode=0 _rt="" _rkind="" _rmodel="" _r
+    _rt="$(role_runtime "pm")"
+    [[ "${_rt%% *}" == "opencode" ]] && _need_opencode=1
     for _r in "${ROLES[@]}"; do
       _rt="$(role_runtime "$_r")"
       [[ "${_rt%% *}" == "opencode" ]] && _need_opencode=1

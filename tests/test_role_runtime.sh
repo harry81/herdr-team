@@ -104,14 +104,16 @@ COLON_SID="$(printf '%s\n' "$OUT" | grep -F 'SID_PLANNER' | grep -oF 'model:{pro
 if [[ -n "$LEGACY_SID" && "$LEGACY_SID" == "$COLON_SID" ]]; then ok "legacy_syntax: 동일 계획 출력"; else bad "legacy_syntax: 동일 계획 출력"; fi
 
 echo "== T1-g) base kind 규칙 =="
+# PM은 KIND 무관 agy 고정(pm-agy-auto-agent-spec) → 역할 기동 라인만 비교
+role_starts() { printf '%s\n' "$1" | grep -F 'herdr agent start' | grep -vF 'herdr agent start t-pm '; }
 run_dry --kind codex
-assert_not_contains "$OUT" "-kind agy" "base_kind codex: agy 없음"
-CODEX_LINES="$(printf '%s\n' "$OUT" | grep -c -F 'herdr agent start')"
+assert_not_contains "$(role_starts "$OUT")" "-kind agy" "base_kind codex: agy 없음"
+CODEX_LINES="$(role_starts "$OUT" | grep -c -F 'herdr agent start')"
 CODEX_OK="$(printf '%s\n' "$OUT" | grep -F 'herdr agent start' | grep -c -F -- '--kind codex' || true)"
 assert_exit "$CODEX_OK" "$CODEX_LINES" "base_kind codex: 전 역할 codex"
 assert_not_contains "$OUT" "SID_" "base_kind codex: 세션 계획 없음"
 run_dry --kind agy
-AGY_LINES="$(printf '%s\n' "$OUT" | grep -F 'herdr agent start' | grep -c -F -- '--kind agy' || true)"
+AGY_LINES="$(role_starts "$OUT" | grep -c -F -- '--kind agy' || true)"
 assert_exit "$AGY_LINES" "$CODEX_LINES" "base_kind agy: 전 역할 agy"
 run_dry
 assert_contains "$(start_line "$OUT" planner)" "t-planner --kind claude" "base_kind 기본: planner claude"
