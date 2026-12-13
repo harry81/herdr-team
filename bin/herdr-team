@@ -86,7 +86,7 @@ VERSION="$(read_version)"
 # --- 문자열 카탈로그 (English Only) ---
 # 명세: docs/specs/ht-tui-english-fancy-spec.md §2 — 단일 로케일 확정.
 # HERDR_TEAM_LANG/LC_ALL/LANG 은 읽지 않는다(출력·경고 영향 0).
-MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.missing.role_model parse.opt.unknown parse.prefix.multiple parse.prefix.invalid layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty roles.err.spec.invalid roles.err.conf.unknown_key roles.warn.conf.out_of_preset pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.log.exists log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
+MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.missing.role_model parse.opt.unknown parse.prefix.multiple parse.prefix.invalid layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty roles.err.spec.invalid roles.err.conf.unknown_key roles.warn.conf.out_of_preset pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.log.exists agent.log.pm_deferred log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
 msg() { # msg KEY [ARGS...] — 개행 포함 여부는 키 서식에 고정
   _msg_en "$@"
 }
@@ -157,6 +157,7 @@ _msg_en() {
     agent.err.start_abort) printf 'error: %s start aborted (pane %s shell not ready)\n' "$2" "$3" ;;
     agent.err.start_fail) printf 'error: %s agent start failed/timed out (pane %s) - pane left at shell; re-run or start manually\n' "$2" "$3" ;;
     agent.log.exists) printf '[herdr-team] %s already exists - start skipped\n' "$2" ;;
+    agent.log.pm_deferred) printf 'info: %s will start in pane %s after ht exits (log: %s)\n' "$2" "$3" "$4" ;;
     log.gitignore.skip_opt) printf 'skip: gitignore augmentation (--no-gitignore)\n' ;;
     log.gitignore.skip_nonrepo) printf 'skip: gitignore augmentation (not a git repo): %s\n' "$2" ;;
     log.gitignore.already) printf '+ gitignore: already present -> %s\n' "$2" ;;
@@ -497,6 +498,7 @@ while [[ $# -gt 0 ]]; do
     --precheck) precheck_deps; exit $? ;;
     --no-interactive) NO_INTERACTIVE=1; shift ;;
     --no-color) NO_COLOR_MODE=1; shift ;;
+    --internal-pm-start) shift; INTERNAL_PM=1; INTERNAL_PM_ARGS=("$@"); break ;; # 비공개: 지연 PM 스타터(help 비노출, 하단 분기)
     --*) msg parse.opt.unknown "$1" >&2; exit 2 ;;
     *) if [[ -z "$PREFIX_ARG" ]]; then PREFIX_ARG="$1"; else msg parse.prefix.multiple "$1" >&2; exit 2; fi; shift ;;
   esac
@@ -1602,6 +1604,104 @@ opencode_session_for() { # $1=agent $2=model(빈 값이면 무지정)
   printf '%s' "$sid"
 }
 
+# --- 지연 PM 스타터 (자기 pane 점유 해소) ---
+# 명세: docs/specs/cep-pm-start-busy-fix.md §3.1/§3.2 — ht가 실행 중인 base pane은
+# 셸이 절대 가용하지 않아(§2 F4) 동기 agent start가 항상 실패한다. ht 종료 후 셸이
+# 복귀한 뒤 분리 스폰된 스타터가 PM을 기동한다.
+ht_script_path() { # 실행 중인 본체 스크립트의 실제 경로(심볼릭 해석)
+  local src="${BASH_SOURCE[0]:-$0}" real=""
+  real="$(readlink -f "$src" 2>/dev/null || true)"
+  if [[ -z "$real" ]]; then real="$(realpath "$src" 2>/dev/null || true)"; fi
+  if [[ -z "$real" ]]; then
+    real="$(python3 -c 'import os,sys;print(os.path.realpath(sys.argv[1]))' "$src" 2>/dev/null || true)"
+  fi
+  [[ -n "$real" ]] || real="$src"
+  printf '%s' "$real"
+}
+pm_deferred_start() { # $1=agent $2=kind $3=pane $4=model $5=session — 분리 스폰 후 즉시 복귀
+  local agent="$1" kind="$2" pane="$3" model="${4:-}" sid="${5:-}"
+  local script logf
+  script="$(ht_script_path)"
+  logf="$CWD/.herdr-team/pm-start.log"
+  mkdir -p "$CWD/.herdr-team" 2>/dev/null || true
+  msg agent.log.pm_deferred "$agent" "$pane" "$logf"
+  local -a sargs=(--pane "$pane" --agent "$agent" --kind "$kind" --parent-pid "$$" --log "$logf")
+  [[ -n "$model" && "$kind" != "opencode" ]] && sargs+=(--model "$model")
+  [[ -n "$sid" ]] && sargs+=(--session "$sid")
+  # 부모(ht)와 무관하게 생존: nohup+disown, setsid 있으면 새 세션으로 이격
+  if command -v setsid >/dev/null 2>&1; then
+    setsid nohup "$script" --no-interactive --internal-pm-start "${sargs[@]}" >>"$logf" 2>&1 </dev/null &
+  else
+    nohup "$script" --no-interactive --internal-pm-start "${sargs[@]}" >>"$logf" 2>&1 </dev/null &
+  fi
+  disown 2>/dev/null || true
+}
+internal_pm_start() { # --pane ID --agent NAME --kind KIND [--model M] [--session SID] --parent-pid PID --log PATH
+  # 대기 상한 합 ≤ 부모대기(기본 30s) + READY_TIMEOUT_S + 2×HT_AGENT_START_TIMEOUT_MS (§3.3-b)
+  local pane="" agent="" kind="" model="" sid="" ppid="" logf=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --pane) pane="$2"; shift 2 ;;
+      --agent) agent="$2"; shift 2 ;;
+      --kind) kind="$2"; shift 2 ;;
+      --model) model="$2"; shift 2 ;;
+      --session) sid="$2"; shift 2 ;;
+      --parent-pid) ppid="$2"; shift 2 ;;
+      --log) logf="$2"; shift 2 ;;
+      *) shift ;;
+    esac
+  done
+  if [[ -z "$pane" || -z "$agent" || -z "$kind" || -z "$ppid" || -z "$logf" ]]; then
+    printf 'error: --internal-pm-start requires --pane --agent --kind --parent-pid --log\n' >&2
+    return 2
+  fi
+  log "pm-start: internal-pm-start starter for $agent (kind $kind, pane $pane, parent $ppid)"
+  # (a) 부모 종료 대기 — sleep 루프 대신 wait-output 500ms 페이싱(wait_pane_ready 관례)
+  local p_limit="${HERDR_TEAM_PM_DEFER_PARENT_TIMEOUT_S:-30}" p_start=$SECONDS
+  while kill -0 "$ppid" 2>/dev/null; do
+    if (( SECONDS - p_start >= p_limit )); then
+      printf '[FAIL-STOP] pm-start: parent %s still alive after %ss - pane %s\n' "$ppid" "$p_limit" "$pane" >> "$logf"
+      return 1
+    fi
+    herdr pane wait-output "$pane" --match "__HT_PM_DEFER_NOOP__" --timeout 500 >/dev/null 2>&1 || true
+  done
+  # (b) pane 셸 ready 확정 — 타임아웃은 환경 점유 근본원인, 재시도 없이 1회 Fail-Stop
+  if ! wait_pane_ready "$pane"; then
+    printf '[FAIL-STOP] pm-start: pane %s not ready after %ss\n' "$pane" "${HERDR_TEAM_READY_TIMEOUT_S:-$READY_TIMEOUT_S}" >> "$logf"
+    return 1
+  fi
+  # (c) 이미 등록된 에이전트면 start 생략(멱등)
+  if herdr agent list 2>/dev/null | grep -q -- "$agent"; then
+    msg agent.log.exists "$agent"
+    return 0
+  fi
+  # (d) start 최대 2회 — 2회째도 동일 에러 코드면 재시도 예산 소진, Fail-Stop 후 종료 1
+  local -a startcmd=(herdr agent start "$agent" --kind "$kind" --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$pane")
+  [[ -n "$sid" ]] && startcmd+=(-- --session "$sid")
+  [[ -z "$sid" && -n "$model" ]] && startcmd+=(-- --model "$model")
+  local out="" code="" prev="" try=1
+  while :; do
+    if out="$("${startcmd[@]}" 2>&1)"; then
+      log "pm-start: $agent started in pane $pane"
+      return 0
+    fi
+    code="$(printf '%s' "$out" | jq_text '.error.code // empty' 2>/dev/null)"
+    [[ -n "$code" ]] || code="unknown"
+    if [[ "$code" == "$prev" ]]; then
+      printf '[FAIL-STOP] pm-start: %s x2 - pane %s; run: herdr agent start %s --kind %s --pane %s\n' \
+        "$code" "$pane" "$agent" "$kind" "$pane" >> "$logf"
+      return 1
+    fi
+    if (( try >= 2 )); then
+      printf '[FAIL-STOP] pm-start: %s - pane %s; run: herdr agent start %s --kind %s --pane %s\n' \
+        "$code" "$pane" "$agent" "$kind" "$pane" >> "$logf"
+      return 1
+    fi
+    prev="$code"
+    try=$((try+1))
+  done
+}
+
 # --- 1) 템플릿 복사/생성 (preset별 문서 격리: agents/<preset>/) ---
 write_builtin_agents_md() {
   local dst="$1" agents_list="" r
@@ -1950,19 +2050,6 @@ setup_panes() {
       done
     fi
     printf '+ herdr pane rename "$BASE" "[1] PM"\n'
-    if [[ "$NO_START" -eq 0 ]]; then
-      _agent="${PREFIX}-pm"
-      _rt="$(role_runtime "pm")"; _rkind="${_rt%% *}"; _rmodel="${_rt#* }"
-      printf '+ wait_pane_ready "$BASE"\n'
-      if [[ "$_rkind" == "opencode" ]]; then
-        opencode_session_for "$_agent" "$_rmodel"
-        printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$BASE" -- --session "$SID_PM"\n' "$_agent" "$_agent" "$_rkind"
-      elif [[ -n "$_rmodel" ]]; then
-        printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_rmodel"
-      else
-        printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE"\n' "$_agent" "$_agent" "$_rkind"
-      fi
-    fi
     _i=0
     for _role in "${ROLES[@]}"; do
       _var="P_$(printf '%s' "$_role" | tr '[:lower:]' '[:upper:]')"
@@ -1988,6 +2075,32 @@ setup_panes() {
           printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$%s"\n' "$_agent" "$_agent" "$_rkind" "$_var"
         fi
       done
+    fi
+    if [[ "$NO_START" -eq 0 ]]; then
+      # PM 블록(D2): 실행 경로와 일치하도록 역할 start 루프 뒤에 배치.
+      # dry-run은 HERDR_PANE_ID 존재만으로 결정적 출력: 존재 시 deferred, 부재 시 동기 2줄.
+      _agent="${PREFIX}-pm"
+      _rt="$(role_runtime "pm")"; _rkind="${_rt%% *}"; _rmodel="${_rt#* }"
+      if [[ -n "${HERDR_PANE_ID:-}" ]]; then
+        if [[ "$_rkind" == "opencode" ]]; then
+          opencode_session_for "$_agent" "$_rmodel"
+          printf '+ [deferred] herdr-team --internal-pm-start --pane "$BASE" --agent %s --kind %s --session "$SID_PM"\n' "$_agent" "$_rkind"
+        else
+          printf '+ [deferred] herdr-team --internal-pm-start --pane "$BASE" --agent %s --kind %s' "$_agent" "$_rkind"
+          [[ -n "$_rmodel" ]] && printf ' --model %s' "$_rmodel"
+          printf '\n'
+        fi
+      else
+        printf '+ wait_pane_ready "$BASE"\n'
+        if [[ "$_rkind" == "opencode" ]]; then
+          opencode_session_for "$_agent" "$_rmodel"
+          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$BASE" -- --session "$SID_PM"\n' "$_agent" "$_agent" "$_rkind"
+        elif [[ -n "$_rmodel" ]]; then
+          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_rmodel"
+        else
+          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE"\n' "$_agent" "$_agent" "$_rkind"
+        fi
+      fi
     fi
     return
   fi
@@ -2095,36 +2208,6 @@ setup_panes() {
     i=$((i+1))
   done
 
-  # PM agent start (BASE pane): orchestrator가 기동 직후 PM에 메시지를 보내므로 ROLES[] 기동보다 먼저.
-  if [[ "$NO_START" -eq 0 ]]; then
-    local _pm_agent="${PREFIX}-pm" _pm_rt="" _pm_kind="" _pm_model="" _pm_sid=""
-    _pm_rt="$(role_runtime "pm")"; _pm_kind="${_pm_rt%% *}"; _pm_model="${_pm_rt#* }"
-    if ! herdr agent list 2>/dev/null | grep -q -- "$_pm_agent"; then
-      wait_pane_ready "$base_pane" || { msg agent.err.start_abort "$_pm_agent" "$base_pane" >&2; exit 1; }
-      if [[ "$_pm_kind" == "opencode" ]]; then
-        if ! _pm_sid="$(opencode_session_for "$_pm_agent" "$_pm_model")"; then
-          msg agent.err.session_abort "$_pm_agent" "${#PANE_IDS[@]}" >&2
-          exit 1
-        fi
-        if ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --timeout "$HT_AGENT_START_TIMEOUT_MS" \
-            --pane "$base_pane" -- --session "$_pm_sid"; then
-          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
-          exit 1
-        fi
-      elif [[ -n "$_pm_model" ]]; then
-        if ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --pane "$base_pane" -- --model "$_pm_model"; then
-          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
-          exit 1
-        fi
-      else
-        if ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --pane "$base_pane"; then
-          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
-          exit 1
-        fi
-      fi
-    else msg agent.log.exists "$_pm_agent"; fi
-  fi
-
   if [[ "$NO_START" -eq 0 ]]; then
     local _need_opencode=0 _rt="" _rkind="" _rmodel="" _r
     _rt="$(role_runtime "pm")"
@@ -2163,6 +2246,50 @@ setup_panes() {
       else msg agent.log.exists "$agent"; fi
       i=$((i+1))
     done
+
+    # PM agent start (BASE pane): ROLES[] 기동 후 마지막에 시작.
+    # 자기 pane($HERDR_PANE_ID == $base_pane)은 ht 실행 중 포그라운드 점유로 셸이 절대
+    # 가용하지 않아(명세 §2 F4) 동기 start가 항상 실패한다 → ht 종료 후 기동으로 전환(§3.1).
+    local _pm_agent="${PREFIX}-pm" _pm_rt="" _pm_kind="" _pm_model="" _pm_sid=""
+    _pm_rt="$(role_runtime "pm")"; _pm_kind="${_pm_rt%% *}"; _pm_model="${_pm_rt#* }"
+    if ! herdr agent list 2>/dev/null | grep -q -- "$_pm_agent"; then
+      if [[ "${HERDR_PANE_ID:-}" == "$base_pane" ]]; then
+        # 자기 pane → 지연 기동(deferred start). 세션은 스폰 전 부모에서 1회 발급(§3.2-2).
+        if [[ "$_pm_kind" == "opencode" ]]; then
+          if ! _pm_sid="$(opencode_session_for "$_pm_agent" "$_pm_model")"; then
+            msg agent.err.session_abort "$_pm_agent" "$base_pane" >&2
+            log "WARN: $_pm_agent deferred start skipped - issue the session and run: herdr agent start $_pm_agent --kind $_pm_kind --pane $base_pane"
+            _pm_sid=""
+          else
+            pm_deferred_start "$_pm_agent" "$_pm_kind" "$base_pane" "$_pm_model" "$_pm_sid"
+          fi
+        else
+          pm_deferred_start "$_pm_agent" "$_pm_kind" "$base_pane" "$_pm_model" ""
+        fi
+      elif [[ "$_pm_kind" == "opencode" ]]; then
+        if ! wait_pane_ready "$base_pane"; then
+          msg agent.err.start_abort "$_pm_agent" "$base_pane" >&2   # D1: 경고 강등
+        elif ! _pm_sid="$(opencode_session_for "$_pm_agent" "$_pm_model")"; then
+          msg agent.err.session_abort "$_pm_agent" "${#PANE_IDS[@]}" >&2
+          log "WARN: $_pm_agent start skipped - issue the session and run: herdr agent start $_pm_agent --kind $_pm_kind --pane $base_pane"
+        elif ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --timeout "$HT_AGENT_START_TIMEOUT_MS" \
+            --pane "$base_pane" -- --session "$_pm_sid"; then
+          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
+        fi
+      elif [[ -n "$_pm_model" ]]; then
+        if ! wait_pane_ready "$base_pane"; then
+          msg agent.err.start_abort "$_pm_agent" "$base_pane" >&2
+        elif ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --pane "$base_pane" -- --model "$_pm_model"; then
+          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
+        fi
+      else
+        if ! wait_pane_ready "$base_pane"; then
+          msg agent.err.start_abort "$_pm_agent" "$base_pane" >&2
+        elif ! run herdr agent start "$_pm_agent" --kind "$_pm_kind" --pane "$base_pane"; then
+          msg agent.err.start_fail "$_pm_agent" "$base_pane" >&2
+        fi
+      fi
+    else msg agent.log.exists "$_pm_agent"; fi
   fi
   local done_list=""
   for role in "${ROLES[@]}"; do done_list+="$(role_agent "$role") / "; done
@@ -2170,6 +2297,14 @@ setup_panes() {
   log "$(msg log.done "$PREFIX" "$PRESET" "$done_list")"
   ht_summary
 }
+
+# --- internal: 지연 PM 스타터 실행 (메인 플로우 전면 우회) ---
+# 파싱 루프에서 --internal-pm-start 가 INTERNAL_PM=1 로 break — 프리셋/템플릿/가드 없이
+# 헬퍼 정의가 모두 끝난 이 시점에서 스타터만 실행한다 (§3.2-1).
+if [[ "${INTERNAL_PM:-0}" -eq 1 ]]; then
+  internal_pm_start ${INTERNAL_PM_ARGS[@]+"${INTERNAL_PM_ARGS[@]}"}
+  exit $?
+fi
 
 PREV_ACTIVE="$(active_preset)"
 if [[ "$NO_TEMPLATE" -eq 0 ]]; then guard_preconditions || exit $?; fi

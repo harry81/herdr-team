@@ -25,7 +25,8 @@ run_dry() {
   if [[ "${1:-}" == "--conf" ]]; then conf="$2"; shift 2; fi
   dir="$WORK/case$RANDOM$RANDOM"; mkdir -p "$dir/.herdr-team"
   [[ -n "$conf" ]] && printf '%s\n' "$conf" > "$dir/.herdr-team/roles.conf"
-  OUT="$("$BIN" t --preset dev --cwd "$dir" --dry-run --no-template --no-interactive "$@" 2>"$dir/err")"
+  # HERDR_PANE_ID 미설정 고정: 러너가 herdr pane 내부여도 결정적 동기-경로 dry-run 출력
+  OUT="$(env -u HERDR_PANE_ID "$BIN" t --preset dev --cwd "$dir" --dry-run --no-template --no-interactive "$@" 2>"$dir/err")"
   RC=$?
   ERR="$(cat "$dir/err")"
 }
@@ -37,18 +38,19 @@ assert_exit "$RC" 0 "AC-01: dry-run exit 0"
 PM_START="$(printf '%s\n' "$OUT" | grep -F 'herdr agent start t-pm ' || true)"
 assert_contains "$PM_START" 'herdr agent start t-pm --kind agy --pane "$BASE"' "AC-01: t-pm --kind agy --pane \"\$BASE\""
 
-echo "== AC-04/AC-17) 순서: rename 직후 PM 기동, orchestrator start 이전 =="
+echo "== AC-04/AC-17) 순서: PM 블록은 마지막 역할 start 뒤 (cep-pm-start-busy-fix D2 갱신) =="
 L_RENAME="$(line_no "$OUT" 'herdr pane rename "$BASE" "[1] PM"')"
 L_PM="$(line_no "$OUT" 'herdr agent start t-pm ')"
 L_ORCH="$(line_no "$OUT" 'herdr agent start t-orchestrator ')"
+L_REV="$(line_no "$OUT" 'herdr agent start t-reviewer ')"
 NEXT1="$(printf '%s\n' "$OUT" | sed -n "$(( ${L_RENAME:-0} + 1 ))p")"
-if [[ -n "$L_RENAME" && -n "$L_PM" && "$L_PM" -gt "$L_RENAME" && "$L_PM" -lt "$L_ORCH" ]]; then
-  ok "AC-04: PM start < orchestrator start"
+if [[ -n "$L_RENAME" && -n "$L_PM" && -n "$L_REV" && "$L_PM" -gt "$L_REV" && "$L_PM" -gt "$L_ORCH" ]]; then
+  ok "AC-04: PM start > 마지막 역할(reviewer) start"
 else
-  bad "AC-04: PM start($L_PM) < orchestrator start($L_ORCH)"
+  bad "AC-04: PM start($L_PM) > reviewer start($L_REV), orchestrator start($L_ORCH)"
 fi
-if [[ "$NEXT1" == *'wait_pane_ready "$BASE"'* && "$L_PM" -eq $(( L_RENAME + 2 )) ]]; then
-  ok "AC-17: rename 직후 PM 기동 블록"
+if [[ "$NEXT1" == '+ herdr pane rename "$P_ORCHESTRATOR"'* ]]; then
+  ok "AC-17: rename 직후 역할 블록(PM 블록은 역할 start 뒤로 이동)"
 else
   bad "AC-17: rename+1='$NEXT1' (PM start line $L_PM, rename $L_RENAME)"
 fi
@@ -125,7 +127,7 @@ run_real() {
   local dir="$1"; shift
   mkdir -p "$dir/.herdr-team" "$dir/cwd"
   [[ -n "${ROLES_CONF:-}" ]] && printf '%s\n' "$ROLES_CONF" > "$dir/.herdr-team/roles.conf"
-  OUT="$(PATH="$STUB:$PATH" HERDR_START_LOG="$dir/starts" HERDR_AGENT_LIST="${HERDR_AGENT_LIST:-}" \
+  OUT="$(env -u HERDR_PANE_ID PATH="$STUB:$PATH" HERDR_START_LOG="$dir/starts" HERDR_AGENT_LIST="${HERDR_AGENT_LIST:-}" \
     "$BIN" t --preset dev --cwd "$dir/cwd" --no-template --no-interactive --kind agy "$@" 2>"$dir/err")"
   RC=$?
   ERR="$(cat "$dir/err")"

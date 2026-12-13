@@ -34,7 +34,7 @@ fi
 map_builtin() {
   case "$1" in
     bin/herdr-team)
-      printf '%s' "tests/test_agent_session.sh tests/test_pane_ready.sh tests/test_preset.sh tests/test_templates_only.sh tests/test_permissions_seed.sh tests/test_permissions_merge.sh tests/test_pkm_preset.sh tests/test_safe_onboarding.sh tests/test_watcher_start.sh" ;;
+      printf '%s' "tests/test_agent_session.sh tests/test_pane_ready.sh tests/test_preset.sh tests/test_templates_only.sh tests/test_permissions_seed.sh tests/test_permissions_merge.sh tests/test_pkm_preset.sh tests/test_safe_onboarding.sh tests/test_watcher_start.sh tests/test_pm_start_busy.sh tests/test_pm_auto_agent.sh" ;;
     bin/herdr-watcher) printf '%s' "tests/test_watcher.sh tests/test_watcher_start.sh" ;;
     bin/*|lib/*|src/*|schemas/*) printf '%s' "tests/test_preset.sh" ;;
     scripts/testmap.sh) printf '%s' "tests/test_testmap.sh" ;;

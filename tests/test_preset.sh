@@ -170,7 +170,7 @@ assert_contains "$KIND_OPT_OUT" "kind=claude" "CLI: --kind claude 반영"
 assert_contains "$KIND_OPT_OUT" "--kind claude" "CLI: herdr agent start에 --kind claude"
 
 # HERDR_TEAM_KIND 환경변수 반영
-KIND_ENV_OUT="$(HERDR_TEAM_KIND=codex "$BIN" test --dry-run --no-template --no-interactive 2>&1)"
+KIND_ENV_OUT="$(env -u HERDR_PANE_ID HERDR_TEAM_KIND=codex "$BIN" test --dry-run --no-template --no-interactive 2>&1)"
 assert_contains "$KIND_ENV_OUT" "kind=codex" "ENV: HERDR_TEAM_KIND=codex 반영"
 assert_contains "$KIND_ENV_OUT" "--kind codex" "ENV: herdr agent start에 --kind codex"
 
