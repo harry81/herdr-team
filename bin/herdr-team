@@ -86,7 +86,7 @@ VERSION="$(read_version)"
 # --- 문자열 카탈로그 (English Only) ---
 # 명세: docs/specs/ht-tui-english-fancy-spec.md §2 — 단일 로케일 확정.
 # HERDR_TEAM_LANG/LC_ALL/LANG 은 읽지 않는다(출력·경고 영향 0).
-MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.missing.role_model parse.opt.unknown parse.prefix.multiple parse.prefix.invalid layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty roles.err.spec.invalid roles.err.conf.unknown_key roles.warn.conf.out_of_preset pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.log.exists agent.log.pm_deferred log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
+MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.missing.role_model parse.opt.unknown parse.prefix.multiple parse.prefix.invalid parse.prefix.leading parse.prefix.too_long parse.prefix.rule parse.prefix.try parse.prefix.try_len log.prefix.auto_normalized layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty roles.err.spec.invalid roles.err.conf.unknown_key roles.warn.conf.out_of_preset pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.log.exists agent.log.pm_deferred log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
 msg() { # msg KEY [ARGS...] — 개행 포함 여부는 키 서식에 고정
   _msg_en "$@"
 }
@@ -101,6 +101,12 @@ _msg_en() {
     parse.opt.unknown) printf 'error: unknown option: %s (--help)\n' "$2" ;;
     parse.prefix.multiple) printf 'error: prefix must be given once: %s\n' "$2" ;;
     parse.prefix.invalid) printf 'error: cannot determine a valid prefix\n' ;;
+    parse.prefix.leading) printf "error: invalid prefix '%s': must start with a lowercase letter (a-z)\n" "$2" ;;
+    parse.prefix.too_long) printf "error: prefix '%s' too long: agent name '%s' is %s chars (max 32)\n" "$2" "$3" "$4" ;;
+    parse.prefix.rule) printf '  rule: agent names are <prefix>-<role> and must match ^[a-z][a-z0-9_-]{0,31}$ (herdr)\n' ;;
+    parse.prefix.try) printf '  try : herdr-team %s\n' "$2" ;;
+    parse.prefix.try_len) printf "  try : a prefix of %s chars or fewer for preset '%s' (e.g. %s)\n" "$2" "$3" "$4" ;;
+    log.prefix.auto_normalized) printf 'prefix auto: %s -> %s (agent names must start with a letter)\n' "$2" "$3" ;;
     layout.unknown) printf 'error: unknown layout: %s (choose 2col or right-stack)\n' "$2" ;;
     precheck.warn.skip) printf 'WARN: herdr CLI not found, continuing anyway (HERDR_TEAM_SKIP_CHECK=1)\n' ;;
     precheck.err.title) printf 'ERROR herdr CLI not found - herdr-team runs on top of herdr.\n' ;;
@@ -679,6 +685,22 @@ countdown_stop() { # 상태 라인 clear + 개행 — 1회성 (INPUT/timeout/INT
   return 0
 }
 
+# --- prefix 검증 (docs/specs/prefix-validation-spec.md §2.1) ---
+log() { printf '[herdr-team] %s\n' "$*"; }
+# herdr agent name 규칙과 동일. 모든 에이전트 이름 검증의 단일 진실 원천.
+HT_AGENT_NAME_MAX=32
+valid_agent_name() { [[ "$1" =~ ^[a-z][a-z0-9_-]{0,31}$ ]]; }
+# 직접 입력 추천값: 선행 숫자 묶음을 뒤로 이동 (3dp → dp3). 문자가 없으면 예시.
+prefix_leading_recommend() {
+  local raw="$1" digits rest
+  digits="$(printf '%s' "$raw" | sed -nE 's/^([0-9]+).*/\1/p')"
+  [[ -n "$digits" ]] || { printf '%s' "$raw"; return; }
+  rest="${raw#"$digits"}"
+  if [[ "$rest" =~ [a-z] ]]; then printf '%s%s' "$rest" "$digits"; else printf 'myproj'; fi
+}
+# 직접 입력 추천값: 허용 최대 길이로 절단 (끝 '-' 제거)
+prefix_truncate() { printf '%s' "$(printf '%s' "${1:0:$2}" | sed -e 's/-*$//')"; }
+
 # --- prefix 자동 추출 ---
 auto_prefix() {
   local base=""
@@ -710,10 +732,26 @@ auto_prefix() {
   printf '%s' "${nospace:0:2}"
 }
 
-PREFIX="${PREFIX_ARG:-$(auto_prefix)}"
+if [[ -n "$PREFIX_ARG" ]]; then
+  PREFIX="$PREFIX_ARG"
+else
+  PREFIX="$(auto_prefix)"
+  _auto_raw="$PREFIX"
+  # 자동 추출 정규화: 선행 비문자 제거 → 2자 미만이면 tm → 변환 시 로그
+  PREFIX="$(printf '%s' "$PREFIX" | sed -E 's/^[^a-z]+//')"
+  if [[ ${#PREFIX} -lt 2 ]]; then PREFIX="tm"; fi
+  if [[ "$PREFIX" != "$_auto_raw" ]]; then log "$(msg log.prefix.auto_normalized "$_auto_raw" "$PREFIX")"; fi
+fi
 # prefix 위생 처리 (에이전트 이름에 안전 문자만)
 PREFIX="$(printf '%s' "$PREFIX" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9-' '-' | sed -e 's/^-*//;s/-*$//')"
 if [[ -z "$PREFIX" ]]; then msg parse.prefix.invalid >&2; exit 2; fi
+# 단계 A: 형식 검증(첫 글자) — 어떤 부작용보다 먼저
+if [[ ! "$PREFIX" =~ ^[a-z] ]]; then
+  msg parse.prefix.leading "${PREFIX_ARG:-$PREFIX}" >&2
+  msg parse.prefix.rule >&2
+  msg parse.prefix.try "$(prefix_leading_recommend "${PREFIX_ARG:-$PREFIX}")" >&2
+  exit 2
+fi
 
 # --- preset 해결 (TUI 인터랙티브 메뉴 + 프리셋 지원) ---
 # 헬퍼(discover_presets/ordered_presets/alias_target/preset_dir/preset_desc)는
@@ -967,6 +1005,23 @@ PRESET_ROLES="$(grep -E '^ROLES=' "$(preset_dir "$PRESET" 2>/dev/null)/preset.co
 if [[ -z "$PRESET_ROLES" ]]; then msg roles.err.empty "$PRESET" "$(preset_dir "$PRESET" 2>/dev/null || printf '%s' "$PRESET")" >&2; exit 2; fi
 # shellcheck disable=SC2206: 의도적 워드 스플릿
 ROLES=($PRESET_ROLES)
+# 단계 B: 전체 이름 검증 — ROLES 확정 직후, 어떤 부작용보다 먼저
+_role_max_len=0
+for _r in "${ROLES[@]}" pm; do
+  if [[ ${#_r} -gt $_role_max_len ]]; then _role_max_len=${#_r}; fi
+done
+_prefix_max=$((HT_AGENT_NAME_MAX - 1 - _role_max_len))
+_worst_name=""
+for _r in "${ROLES[@]}" pm; do
+  _name="$PREFIX-$_r"
+  if ! valid_agent_name "$_name" && [[ ${#_name} -gt ${#_worst_name} ]]; then _worst_name="$_name"; fi
+done
+if [[ -n "$_worst_name" ]]; then
+  msg parse.prefix.too_long "${PREFIX_ARG:-$PREFIX}" "$_worst_name" "${#_worst_name}" >&2
+  msg parse.prefix.rule >&2
+  msg parse.prefix.try_len "$_prefix_max" "$PRESET" "$(prefix_truncate "$PREFIX" "$_prefix_max")" >&2
+  exit 2
+fi
 NUMERALS=("[2]" "[3]" "[4]" "[5]" "[6]")
 role_agent() { printf '%s-%s' "$PREFIX" "$1"; }
 PLANNER="$(role_agent planner)"
@@ -1269,7 +1324,6 @@ run_capture() {
   fi
   "$@"
 }
-log() { printf '[herdr-team] %s\n' "$*"; }
 # herdr JSON 출력에서 pane_id 추출 (jq 기반, 버전별 필드 차이 흡수).
 # split/current 응답은 {"result":{"pane":{"pane_id":"wD:p1F",...}}} 형태가 표준이며,
 # 구버전/변형 응답(.result.pane_id, .pane_id, bare ID)도 순서대로 시도한다.
