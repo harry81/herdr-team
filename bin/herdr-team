@@ -86,7 +86,7 @@ VERSION="$(read_version)"
 # --- 문자열 카탈로그 (English Only) ---
 # 명세: docs/specs/ht-tui-english-fancy-spec.md §2 — 단일 로케일 확정.
 # HERDR_TEAM_LANG/LC_ALL/LANG 은 읽지 않는다(출력·경고 영향 0).
-MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.missing.role_model parse.opt.unknown parse.prefix.multiple parse.prefix.invalid parse.prefix.leading parse.prefix.too_long parse.prefix.rule parse.prefix.try parse.prefix.try_len log.prefix.auto_normalized layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty roles.err.spec.invalid roles.err.conf.unknown_key roles.warn.conf.out_of_preset pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.log.exists agent.log.pm_deferred log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
+MSG_KEYS="parse.opt.missing.kind parse.opt.missing.layout parse.opt.missing.cwd parse.opt.missing.template_dir parse.opt.missing.preset parse.opt.missing.role_model parse.opt.unknown parse.prefix.multiple parse.prefix.invalid parse.prefix.leading parse.prefix.too_long parse.prefix.rule parse.prefix.try parse.prefix.try_len log.prefix.auto_normalized layout.unknown precheck.warn.skip precheck.err.title precheck.install.cmd precheck.verify precheck.bypass precheck.jq.warn.skip precheck.jq.title precheck.jq.install precheck.jq.verify preset.usage.none preset.list.noconf preset.menu.title preset.menu.prompt preset.warn.deprecated preset.err.unknown.name preset.err.unknown.number preset.err.cli.unknown preset.err.conf.missing preset.err.conf.missing.found kind.menu.title kind.menu.item1 kind.menu.prompt kind.err.unknown kind.err.unknown.cli fs.err.symlink.resolve fs.err.is_directory fs.err.write_denied fs.err.write_fail fs.err.replace_fail fs.err.backup_mkdir fs.err.backup_cp guard.err.agentsmd_lower guard.err.agentsmd_lower.path guard.err.agentsmd_lower.hint guard.err.not_a_dir guard.err.marker.multi guard.err.marker.broken gitignore.err.not_file run.err.cmd_fail pane.err.ready_timeout pane.err.foreground bundle.err.missing roles.err.empty roles.err.spec.invalid roles.err.conf.unknown_key roles.warn.conf.out_of_preset pane.err.no_base pane.err.parse agent.err.session_json agent.err.session_fail agent.err.session_parse agent.err.session_abort agent.err.start_abort agent.err.start_fail agent.err.collision agent.err.collision.item agent.err.collision.here agent.err.collision.try agent.err.collision.auto agent.warn.list_unavailable agent.log.exists agent.log.pm_deferred log.gitignore.skip_opt log.gitignore.skip_nonrepo log.gitignore.already log.gitignore.append log.active_preset.unknown log.writeback log.writeback.skip log.backup log.activate log.watcher.skip_start log.watcher.skip_split log.watcher.missing log.watcher.skip_py log.watcher.running log.watcher.logfail log.watcher.fail log.watcher.started log.pane.foreground_wait log.pane.ready_wait log.perm.skip_opt log.perm.no_tpl log.perm.merge_plan log.perm.backup log.perm.merge log.perm.parse_fail log.perm.v1_skip log.perm.create log.perm.deny_scope log.perm.no_profile perm.err.merge_fail log.perm.inject log.perm.no_agent err.need_cmd log.tpl.skip_step log.oa.skip_step log.transition log.seed_preset log.canon_preset log.backup_dryrun log.import_legacy log.oa.no_tpl log.oa.no_role log.oa.exists log.oa.created log.done log.templates_only_done"
 msg() { # msg KEY [ARGS...] — 개행 포함 여부는 키 서식에 고정
   _msg_en "$@"
 }
@@ -162,6 +162,12 @@ _msg_en() {
     agent.err.session_abort) printf 'error: %s session creation failed -> start aborted (panes already created: %s)\n' "$2" "$3" ;;
     agent.err.start_abort) printf 'error: %s start aborted (pane %s shell not ready)\n' "$2" "$3" ;;
     agent.err.start_fail) printf 'error: %s agent start failed/timed out (pane %s) - pane left at shell; re-run or start manually\n' "$2" "$3" ;;
+    agent.err.collision) printf "error: prefix '%s' collides with agents running in another project\n" "$2" ;;
+    agent.err.collision.item) printf '  %-12s -> %s\n' "$2" "$3" ;;
+    agent.err.collision.here) printf '  this run    :  %s\n' "$2" ;;
+    agent.err.collision.try) printf '  try : herdr-team <another-prefix>   (agent names are global across herdr workspaces)\n' ;;
+    agent.err.collision.auto) printf "  (prefix '%s' was auto-detected)\n" "$2" ;;
+    agent.warn.list_unavailable) printf 'WARN: herdr agent list unavailable or not JSON - collision check skipped\n' ;;
     agent.log.exists) printf '[herdr-team] %s already exists - start skipped\n' "$2" ;;
     agent.log.pm_deferred) printf 'info: %s will start in pane %s after ht exits (log: %s)\n' "$2" "$3" "$4" ;;
     log.gitignore.skip_opt) printf 'skip: gitignore augmentation (--no-gitignore)\n' ;;
@@ -701,6 +707,26 @@ prefix_leading_recommend() {
 # 직접 입력 추천값: 허용 최대 길이로 절단 (끝 '-' 제거)
 prefix_truncate() { printf '%s' "$(printf '%s' "${1:0:$2}" | sed -e 's/-*$//')"; }
 
+# --- herdr 에이전트 존재 판정 (docs/specs/agent-identity-collision-spec.md §2.1) ---
+# .name 정확 일치 에이전트의 cwd를 출력. 반환: 0=존재(stdout=cwd), 1=없음, 3=목록 조회/파싱 불가
+agent_lookup() { # $1=name
+  local out
+  out="$(herdr agent list 2>/dev/null)" || return 3
+  [[ -n "$out" ]] || return 1
+  printf '%s' "$out" | jq -er --arg n "$1" \
+    'first(.result.agents[]? | select(.name == $n) | (.cwd // ""))' 2>/dev/null && return 0
+  # jq 실패: 없음(exit 1, null) vs JSON 아님 구분
+  printf '%s' "$out" | jq -e . >/dev/null 2>&1 && return 1
+  return 3
+}
+# $1=agent cwd. 같거나 하위 경로면 같은 프로젝트(0). 상위 경로는 다른 프로젝트.
+same_project() {
+  local a="${1%/}" root="${CWD_HERDR%/}"
+  a="${a%\\}"; root="${root%\\}"
+  [[ -n "$a" ]] || return 0
+  [[ "$a" == "$root" || "$a" == "$root/"* || "$a" == "$root\\"* ]]
+}
+
 # --- prefix 자동 추출 ---
 auto_prefix() {
   local base=""
@@ -1021,6 +1047,34 @@ if [[ -n "$_worst_name" ]]; then
   msg parse.prefix.rule >&2
   msg parse.prefix.try_len "$_prefix_max" "$PRESET" "$(prefix_truncate "$PREFIX" "$_prefix_max")" >&2
   exit 2
+fi
+# --- 사전 prefix 충돌 점검 (§2.3): 타 프로젝트가 같은 name을 점유하면 부작용 이전에 차단 ---
+# 에이전트 이름은 herdr workspace 전역 네임스페이스다. --templates-only/--no-start는 기동이 없어 생략.
+if [[ "$TEMPLATES_ONLY" -eq 0 && "$NO_START" -eq 0 ]] && command -v herdr >/dev/null 2>&1; then
+  _coll_names=(); _coll_cwds=(); _coll_warned=0
+  for _r in "${ROLES[@]}" pm; do
+    _cn="$PREFIX-$_r"
+    _crc=0
+    _ccwd="$(agent_lookup "$_cn")" || _crc=$?
+    if [[ "$_crc" -eq 3 ]]; then
+      # 목록 조회/파싱 불가: 관대 처리(없음) + 경고 1회
+      if [[ "$_coll_warned" -eq 0 ]]; then msg agent.warn.list_unavailable >&2; _coll_warned=1; fi
+      break
+    fi
+    [[ "$_crc" -eq 0 ]] || continue
+    same_project "$_ccwd" && continue
+    _coll_names+=("$_cn"); _coll_cwds+=("$_ccwd")
+  done
+  if [[ ${#_coll_names[@]} -gt 0 ]]; then
+    msg agent.err.collision "$PREFIX" >&2
+    for ((_ci = 0; _ci < ${#_coll_names[@]}; _ci++)); do
+      msg agent.err.collision.item "${_coll_names[$_ci]}" "${_coll_cwds[$_ci]}" >&2
+    done
+    msg agent.err.collision.here "$CWD_HERDR" >&2
+    msg agent.err.collision.try >&2
+    if [[ -z "$PREFIX_ARG" ]]; then msg agent.err.collision.auto "$PREFIX" >&2; fi
+    exit 2
+  fi
 fi
 NUMERALS=("[2]" "[3]" "[4]" "[5]" "[6]")
 role_agent() { printf '%s-%s' "$PREFIX" "$1"; }
@@ -1725,7 +1779,7 @@ internal_pm_start() { # --pane ID --agent NAME --kind KIND [--model M] [--sessio
     return 1
   fi
   # (c) 이미 등록된 에이전트면 start 생략(멱등)
-  if herdr agent list 2>/dev/null | grep -q -- "$agent"; then
+  if agent_lookup "$agent" >/dev/null; then
     msg agent.log.exists "$agent"
     return 0
   fi
@@ -2120,13 +2174,13 @@ setup_panes() {
           opencode_session_for "$_agent" "$_rmodel"
           _sid_var="SID_$(printf '%s' "$_role" | tr '[:lower:]' '[:upper:]')"
           printf '+ wait_pane_ready "$%s"\n' "$_var"
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$%s" -- --session "$%s"\n' "$_agent" "$_agent" "$_rkind" "$_var" "$_sid_var"
+          printf '+ herdr agent list | jq -e --arg n %s '\''any(.result.agents[]?; .name == $n)'\'' >/dev/null || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$%s" -- --session "$%s"\n' "$_agent" "$_agent" "$_rkind" "$_var" "$_sid_var"
         elif [[ -n "$_rmodel" ]]; then
           printf '+ wait_pane_ready "$%s"\n' "$_var"
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$%s" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_var" "$_rmodel"
+          printf '+ herdr agent list | jq -e --arg n %s '\''any(.result.agents[]?; .name == $n)'\'' >/dev/null || herdr agent start %s --kind %s --pane "$%s" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_var" "$_rmodel"
         else
           printf '+ wait_pane_ready "$%s"\n' "$_var"
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$%s"\n' "$_agent" "$_agent" "$_rkind" "$_var"
+          printf '+ herdr agent list | jq -e --arg n %s '\''any(.result.agents[]?; .name == $n)'\'' >/dev/null || herdr agent start %s --kind %s --pane "$%s"\n' "$_agent" "$_agent" "$_rkind" "$_var"
         fi
       done
     fi
@@ -2148,11 +2202,11 @@ setup_panes() {
         printf '+ wait_pane_ready "$BASE"\n'
         if [[ "$_rkind" == "opencode" ]]; then
           opencode_session_for "$_agent" "$_rmodel"
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$BASE" -- --session "$SID_PM"\n' "$_agent" "$_agent" "$_rkind"
+          printf '+ herdr agent list | jq -e --arg n %s '\''any(.result.agents[]?; .name == $n)'\'' >/dev/null || herdr agent start %s --kind %s --timeout "$HT_AGENT_START_TIMEOUT_MS" --pane "$BASE" -- --session "$SID_PM"\n' "$_agent" "$_agent" "$_rkind"
         elif [[ -n "$_rmodel" ]]; then
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_rmodel"
+          printf '+ herdr agent list | jq -e --arg n %s '\''any(.result.agents[]?; .name == $n)'\'' >/dev/null || herdr agent start %s --kind %s --pane "$BASE" -- --model %s\n' "$_agent" "$_agent" "$_rkind" "$_rmodel"
         else
-          printf '+ herdr agent list | grep -q %s || herdr agent start %s --kind %s --pane "$BASE"\n' "$_agent" "$_agent" "$_rkind"
+          printf '+ herdr agent list | jq -e --arg n %s '\''any(.result.agents[]?; .name == $n)'\'' >/dev/null || herdr agent start %s --kind %s --pane "$BASE"\n' "$_agent" "$_agent" "$_rkind"
         fi
       fi
     fi
@@ -2276,7 +2330,7 @@ setup_panes() {
     for role in "${ROLES[@]}"; do
       agent="$(role_agent "$role")"
       _rt="$(role_runtime "$role")"; _rkind="${_rt%% *}"; _rmodel="${_rt#* }"
-      if ! herdr agent list 2>/dev/null | grep -q -- "$agent"; then
+      if ! agent_lookup "$agent" >/dev/null; then
         # shell 미준비 race(agent_pane_busy) 방지: start 직전에 pane ready 이벤트 확정.
         wait_pane_ready "${PANE_IDS[$i]}" || { msg agent.err.start_abort "$agent" "${PANE_IDS[$i]}" >&2; exit 1; }
         if [[ "$_rkind" == "opencode" ]]; then
@@ -2306,7 +2360,7 @@ setup_panes() {
     # 가용하지 않아(명세 §2 F4) 동기 start가 항상 실패한다 → ht 종료 후 기동으로 전환(§3.1).
     local _pm_agent="${PREFIX}-pm" _pm_rt="" _pm_kind="" _pm_model="" _pm_sid=""
     _pm_rt="$(role_runtime "pm")"; _pm_kind="${_pm_rt%% *}"; _pm_model="${_pm_rt#* }"
-    if ! herdr agent list 2>/dev/null | grep -q -- "$_pm_agent"; then
+    if ! agent_lookup "$_pm_agent" >/dev/null; then
       if [[ "${HERDR_PANE_ID:-}" == "$base_pane" ]]; then
         # 자기 pane → 지연 기동(deferred start). 세션은 스폰 전 부모에서 1회 발급(§3.2-2).
         if [[ "$_pm_kind" == "opencode" ]]; then

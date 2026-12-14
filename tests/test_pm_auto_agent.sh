@@ -16,6 +16,17 @@ assert_contains()     { if printf '%s' "$1" | grep -qF -- "$2"; then ok "$3"; el
 assert_not_contains() { if printf '%s' "$1" | grep -qF -- "$2"; then bad "$3 (unexpected: $2)"; else ok "$3"; fi; }
 assert_exit()         { if [[ "$1" -eq "$2" ]]; then ok "$3"; else bad "$3 (exit=$1, want=$2)"; fi; }
 
+# herdr agent list JSON 헬퍼 (name:cwd ...; ":" 없으면 cwd="")
+agent_list_json() {
+  local items="" e n c
+  for e in "$@"; do
+    n="${e%%:*}"; c=""
+    [[ "$e" == *:* ]] && c="${e#*:}"
+    items+="${items:+,}{\"name\":\"$n\",\"cwd\":\"$c\"}"
+  done
+  printf '{"result":{"agents":[%s]}}' "$items"
+}
+
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -145,7 +156,7 @@ assert_exit "$RC" 0 "AC-05: --no-start exit 0"
 assert_not_contains "$STARTS" "agent start t-pm" "AC-05: t-pm 미기동"
 
 echo "== AC-07) 실행: t-pm 이미 존재 → skip 로그 + 무에러 =="
-ROLES_CONF="" HERDR_AGENT_LIST="t-pm" run_real "$WORK/run3"
+ROLES_CONF="" HERDR_AGENT_LIST="$(agent_list_json t-pm)" run_real "$WORK/run3"
 assert_exit "$RC" 0 "AC-07: 재실행 exit 0"
 assert_contains "$OUT" "t-pm already exists - start skipped" "AC-07: skip 로그"
 assert_not_contains "$STARTS" "agent start t-pm" "AC-07: t-pm start 생략"

@@ -16,6 +16,16 @@ assert_not_contains() { if printf '%s' "$1" | grep -qF -- "$2"; then bad "$3 (un
 assert_exit()         { if [[ "$1" -eq "$2" ]]; then ok "$3"; else bad "$3 (exit=$1, want=$2)"; fi; }
 assert_count()        { local n; n="$(printf '%s' "$1" | grep -cF -- "$2" || true)"; if [[ "$n" -eq "$3" ]]; then ok "$4"; else bad "$4 (count=$n, want=$3)"; fi; }
 line_no() { printf '%s\n' "$1" | grep -nF -- "$2" | head -n1 | cut -d: -f1; }
+# herdr agent list JSON 헬퍼 (name:cwd ...; ":" 없으면 cwd="")
+agent_list_json() {
+  local items="" e n c
+  for e in "$@"; do
+    n="${e%%:*}"; c=""
+    [[ "$e" == *:* ]] && c="${e#*:}"
+    items+="${items:+,}{\"name\":\"$n\",\"cwd\":\"$c\"}"
+  done
+  printf '{"result":{"agents":[%s]}}' "$items"
+}
 # $1=file $2=pattern — 스타터 완료 대기(최대 10s, bounded poll; 명세 AC-04 허용)
 wait_until() {
   local n=0
@@ -169,7 +179,7 @@ assert_exit "$RC" 1 "AC-09: 역할 start 실패 → rc 1"
 
 echo "== AC-10) PM 이미 존재: start 생략 =="
 new_case exists
-ht_run "$CASEDIR" HERDR_AGENT_LIST=t-pm HERDR_FAIL_AGENTS= --
+ht_run "$CASEDIR" HERDR_AGENT_LIST="$(agent_list_json t-pm)" HERDR_FAIL_AGENTS= --
 assert_exit "$RC" 0 "AC-10: exists exit 0"
 assert_contains "$OUT" "t-pm already exists - start skipped" "AC-10: exists 메시지"
 assert_count "$(cat "$CASEDIR/calls")" "agent start t-pm" 0 "AC-10: t-pm start 0회"

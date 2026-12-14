@@ -176,11 +176,14 @@ herdr-team/
    `--dry-run` prints one plan line per role (the planner default is `--kind claude`):
    ```text
    + SID_WORKER=$(opencode api post /api/session -d "$(jq -nc --arg a <prefix>-worker --arg d <cwd> '{agent:$a,title:$a,location:{directory:$d}}')" | jq -r .data.id)
-   + herdr agent list | grep -q <prefix>-worker || herdr agent start <prefix>-worker --kind opencode --pane "$P_WORKER" -- --session "$SID_WORKER"
+   + herdr agent list | jq -e --arg n <prefix>-worker 'any(.result.agents[]?; .name == $n)' >/dev/null || herdr agent start <prefix>-worker --kind opencode --pane "$P_WORKER" -- --session "$SID_WORKER"
    ```
 
    Non-opencode kinds keep the plain `herdr agent start <prefix>-<role> --kind <kind> --pane <pane>` form
    (and pass a model via `-- --model <id>` when the role spec sets one).
+   Existence is checked by exact `.name` match (`jq`), and a prefix already used by an agent in another
+   project aborts before any side effect; if `jq` or `herdr agent list` is unavailable, that check is
+   skipped with one warning.
 
 `install.sh` creates these symlinks (plus `~/bin` PATH registration in
 `~/.bashrc`/`~/.zshrc`, marker comment, idempotent):
